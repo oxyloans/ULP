@@ -434,6 +434,17 @@ export async function updateLenderInterestPayments(payload) {
   return patch('/oxybrick-service/updateLenderInterestPayments', payload);
 }
 
+/**
+ * GET /oxybrick-service/generateAllDealsInterestSheet?sheetGeneratedDate=DD%2FMM%2FYYYY
+ * sheetGeneratedDate must be in DD/MM/YYYY format (URL-encoded).
+ */
+export async function generateAllDealsInterestSheet(sheetGeneratedDate) {
+  return get(
+    `/oxybrick-service/generateAllDealsInterestSheet?sheetGeneratedDate=${encodeURIComponent(sheetGeneratedDate)}`,
+    { responseType: 'blob' }
+  );
+}
+
 // ══════════════════════════════════════════════════════════════════════════════
 // GOLD DEAL INTEREST PAYOUTS
 // ══════════════════════════════════════════════════════════════════════════════

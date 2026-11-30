@@ -1,6 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getAllLoanActiveDeals } from '../../api/afterlogin-user';
-import { getInterestBreakUpByDeal, submitInterestApprovals, updateLenderInterestPayments } from '../../api/afterlogin-admin';
+import {
+  generateAllDealsInterestSheet,
+  getInterestBreakUpByDeal,
+  submitInterestApprovals,
+  updateLenderInterestPayments,
+} from '../../api/afterlogin-admin';
 import { formatINR } from '../../utils/currency';
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
@@ -98,6 +103,7 @@ function mapApiDealToRow(item, index) {
     ),
     status: mapPaymentStatus(item?.paymentStatus),
     paymentDate: item?.actualInterestDate ?? null,
+    sheetGeneratedDate: normalizeDateToYmd(item?.sheetGeneratedOn ?? item?.sheetGeneratedDate ?? null),
   };
 }
 
@@ -199,19 +205,58 @@ function normalizeDateToYmd(value) {
   return raw;
 }
 
+function formatYmdToDmy(value) {
+  if (!value) return '';
+  const raw = String(value).trim();
+  const ymdMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (ymdMatch) {
+    const [, yyyy, mm, dd] = ymdMatch;
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  const dmyMatch = raw.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
+  if (dmyMatch) {
+    const [, dd, mm, yyyy] = dmyMatch;
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  return raw;
+}
+
+function triggerBlobDownload(blob, fileName) {
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(objectUrl);
+}
+
+async function extractBlobErrorMessage(err, fallback = 'Failed to download merge file') {
+  if (err?.data instanceof Blob) {
+    try {
+      const text = (await err.data.text()).trim();
+      if (text) {
+        try {
+          const parsed = JSON.parse(text);
+          return parsed?.message || parsed?.error || fallback;
+        } catch {
+          return text;
+        }
+      }
+    } catch {
+      // fall through to err.message
+    }
+  }
+  return err?.message || fallback;
+}
+
 async function downloadFromRemoteUrl(url, fileName = 'interest-breakup.xlsx') {
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Server returned ${res.status}`);
     const blob = await res.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = objectUrl;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(objectUrl);
+    triggerBlobDownload(blob, fileName);
   } catch {
     // fallback: open in new tab so the browser handles it
     window.open(url, '_blank', 'noopener,noreferrer');
@@ -587,6 +632,81 @@ export function PaidDateModal({ selectedCount, selectedTotal, onSubmit, onCancel
   );
 }
 
+// ─── Merge File Date Modal ────────────────────────────────────────────────────
+function MergeFileDateModal({ defaultDate, generatedCount, onSubmit, onCancel, loading, error }) {
+  const [sheetDate, setSheetDate] = useState(defaultDate || '');
+  const formattedDmy = formatYmdToDmy(sheetDate);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(6px)' }}
+      onClick={onCancel}>
+      <div className="w-full max-w-sm rounded-2xl overflow-hidden"
+        style={{ background: 'var(--surface-card)', border: '1px solid var(--border)', boxShadow: '0 32px 80px rgba(0,0,0,0.4)' }}
+        onClick={e => e.stopPropagation()}>
+        <div className="px-6 py-5 flex items-center justify-between"
+          style={{ borderBottom: '1px solid var(--border)', background: 'rgba(99,102,241,0.06)' }}>
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center"
+              style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.3)', color: '#818cf8' }}>
+              <DownloadIcon />
+            </div>
+            <div>
+              <p className="text-sm font-black" style={{ color: 'var(--text-primary)' }}>Download Merge File</p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                {generatedCount} generated deal{generatedCount !== 1 ? 's' : ''} in current period
+              </p>
+            </div>
+          </div>
+          <button onClick={onCancel} className="w-7 h-7 rounded-lg flex items-center justify-center"
+            style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="px-6 py-5 grid gap-4">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-muted)' }}>
+              Sheet Generated Date
+            </label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }}><CalendarIcon /></span>
+              <input
+                type="date"
+                value={sheetDate}
+                onChange={e => setSheetDate(e.target.value)}
+                className="w-full rounded-xl text-sm outline-none"
+                style={{ padding: '10px 14px 10px 36px', background: 'var(--input-bg)', border: '1.5px solid rgba(99,102,241,0.35)', color: 'var(--text-primary)' }}
+              />
+            </div>
+            <p className="mt-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              Sent to server as <code style={{ color: '#818cf8' }}>{formattedDmy || 'DD/MM/YYYY'}</code>.
+            </p>
+          </div>
+          {error && (
+            <div className="rounded-xl px-3 py-2 text-xs font-semibold"
+              style={{ background: 'rgba(239,68,68,0.08)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.25)' }}>
+              {error}
+            </div>
+          )}
+        </div>
+        <div className="px-6 pb-5 flex gap-3">
+          <button onClick={onCancel} disabled={loading} className="flex-1 py-2.5 rounded-xl text-sm font-bold disabled:opacity-60"
+            style={{ background: 'var(--input-bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
+            Cancel
+          </button>
+          <button onClick={() => onSubmit(sheetDate)} disabled={loading || !sheetDate}
+            className="flex-1 py-2.5 rounded-xl text-sm font-bold transition-all hover:scale-[1.02] disabled:opacity-60 flex items-center justify-center gap-2"
+            style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', color: '#fff', boxShadow: '0 4px 14px rgba(99,102,241,0.35)' }}>
+            {loading
+              ? <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10" strokeOpacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round"/></svg>
+              : <><DownloadIcon /> Download</>}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Date Select Screen ───────────────────────────────────────────────────────
 // helper — days in a given month/year
 function daysInMonth(month, year) {
@@ -801,6 +921,9 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
   const [selectedLenderIds, setSelectedLenderIds] = useState(new Set());
   const [lenderPaymentMeta, setLenderPaymentMeta] = useState({ actualInterestDate: null, sheetGeneratedDate: null });
   const [lenderPaidModalOpen, setLenderPaidModalOpen] = useState(false);
+  const [mergeModalOpen, setMergeModalOpen] = useState(false);
+  const [mergeLoading, setMergeLoading] = useState(false);
+  const [mergeError, setMergeError] = useState('');
 
   const loadDeals = useCallback(async () => {
     setLoading(true);
@@ -822,7 +945,10 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
           const breakupRows = Array.isArray(res?.usersDealsBasedInterestInfoDto)
             ? res.usersDealsBasedInterestInfoDto
             : Array.isArray(res) ? res : [];
-          return [deal.id, summarizeInterestRows(breakupRows)];
+          const sheetGeneratedDate = normalizeDateToYmd(
+            res?.sheetGeneratedOn ?? res?.sheetGeneratedDate ?? deal?.sheetGeneratedDate ?? null
+          );
+          return [deal.id, { ...summarizeInterestRows(breakupRows), ...(sheetGeneratedDate ? { sheetGeneratedDate } : {}) }];
         }));
         const summaryMap = {};
         summaries.forEach((result) => {
@@ -1083,6 +1209,92 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
     }
   };
 
+  const defaultMergeDate =
+    generatedDeals.find(d => d.sheetGeneratedDate)?.sheetGeneratedDate
+    ?? new Date().toISOString().split('T')[0];
+
+  const handleDownloadMergeFile = async (selectedDate) => {
+    const dmyDate = formatYmdToDmy(selectedDate);
+    if (!dmyDate) {
+      setMergeError('Please select a sheet generated date.');
+      return;
+    }
+
+    setMergeLoading(true);
+    setMergeError('');
+    try {
+      const result = await generateAllDealsInterestSheet(dmyDate);
+      const safeFileDate = dmyDate.replace(/\//g, '-');
+      const fallbackFileName = `all-deals-interest-sheet-${safeFileDate}.xlsx`;
+
+      if (result instanceof Blob) {
+        const contentType = String(result.type ?? '').toLowerCase();
+        const maybeText = contentType.includes('application/json') || contentType.includes('text/') || contentType === '';
+
+        if (maybeText) {
+          const text = (await result.text()).trim();
+          const looksStructured = text.startsWith('{') || text.startsWith('"') || /^https?:\/\//i.test(text);
+          if (looksStructured) {
+            let parsed = text;
+            try {
+              parsed = JSON.parse(text);
+            } catch {
+              // keep raw string
+            }
+
+            if (parsed && typeof parsed === 'object') {
+              if (parsed.httpStatus && parsed.httpStatus >= 400) {
+                throw new Error(parsed.message || 'Failed to generate merge file');
+              }
+              const remoteUrl = normalizeDownloadUrl(
+                parsed.downloadUrl ?? parsed.url ?? parsed.fileUrl ?? parsed.filePath ?? parsed.link ?? parsed.fileLink ?? ''
+              );
+              if (remoteUrl) {
+                await downloadFromRemoteUrl(remoteUrl, fallbackFileName);
+                setMergeModalOpen(false);
+                return;
+              }
+              throw new Error(parsed.message || parsed.error || 'No download file returned from server');
+            }
+
+            const remoteUrl = normalizeDownloadUrl(parsed);
+            if (remoteUrl) {
+              await downloadFromRemoteUrl(remoteUrl, fallbackFileName);
+              setMergeModalOpen(false);
+              return;
+            }
+          }
+        }
+
+        if (result.size === 0) {
+          throw new Error('Empty merge file returned from server');
+        }
+        const ext = contentType.includes('csv') ? 'csv' : contentType.includes('ms-excel') ? 'xls' : 'xlsx';
+        triggerBlobDownload(result, `all-deals-interest-sheet-${safeFileDate}.${ext}`);
+        setMergeModalOpen(false);
+        return;
+      }
+
+      const remoteUrl = normalizeDownloadUrl(
+        typeof result === 'string'
+          ? result
+          : result?.downloadUrl ?? result?.url ?? result?.fileUrl ?? result?.filePath ?? ''
+      );
+      if (remoteUrl) {
+        await downloadFromRemoteUrl(remoteUrl, fallbackFileName);
+        setMergeModalOpen(false);
+        return;
+      }
+
+      throw new Error('No merge file returned from server');
+    } catch (e) {
+      const msg = await extractBlobErrorMessage(e, 'Failed to download merge file');
+      setMergeError(msg);
+    } finally {
+      setMergeLoading(false);
+    }
+  };
+
   const kpis = [
     { label: 'Total Deals',        value: String(deals.length),          color: '#a855f7' },
     { label: 'Initiated Interest', value: fmtINR(totalInitiatedInterest), color: '#d97706' },
@@ -1124,6 +1336,17 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
           loading={payLoading}
           onSubmit={handleMarkPaid}
           onCancel={() => setPaidModal(false)}
+        />
+      )}
+
+      {mergeModalOpen && (
+        <MergeFileDateModal
+          defaultDate={defaultMergeDate}
+          generatedCount={generatedDeals.length}
+          loading={mergeLoading}
+          error={mergeError}
+          onSubmit={handleDownloadMergeFile}
+          onCancel={() => { if (!mergeLoading) { setMergeModalOpen(false); setMergeError(''); } }}
         />
       )}
 
@@ -1226,23 +1449,23 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
                 </div>
               </div>
             )}
-            {tab === 'GENERATED' && selected.size > 0 && !loading && (
-              <div className="ml-auto flex items-center gap-2">
+            {tab === 'GENERATED' && !loading && (
+              <div className="ml-auto flex items-center gap-2 flex-wrap">
                 <button
-                  onClick={() => downloadCSV(
-                    selectedDeals.map(d => ({ ...d, paymentDate: getPaidDate(d) ?? d.paymentDate ?? '' })),
-                    `interest-${period.label.replace(' ','-')}-selected.csv`
-                  )}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:scale-105"
+                  onClick={() => { setMergeError(''); setMergeModalOpen(true); }}
+                  disabled={mergeLoading}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all hover:scale-105 disabled:opacity-60"
                   style={{ background: 'rgba(99,102,241,0.1)', color: '#818cf8', border: '1px solid rgba(99,102,241,0.3)' }}>
-                  <DownloadIcon /> Download Selected ({selected.size})
+                  <DownloadIcon /> {mergeLoading ? 'Downloading…' : 'Download Merge File'}
                 </button>
-                <button
-                  onClick={() => setPaidModal(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all hover:scale-105"
-                  style={{ background: 'linear-gradient(135deg,#10b981,#059669)', color: '#fff', boxShadow: '0 4px 14px rgba(5,150,105,0.35)' }}>
-                  <CheckIcon /> Mark Paid ({selected.size})
-                </button>
+                {selected.size > 0 && (
+                  <button
+                    onClick={() => setPaidModal(true)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all hover:scale-105"
+                    style={{ background: 'linear-gradient(135deg,#10b981,#059669)', color: '#fff', boxShadow: '0 4px 14px rgba(5,150,105,0.35)' }}>
+                    <CheckIcon /> Mark Paid ({selected.size})
+                  </button>
+                )}
               </div>
             )} 
           </div>
