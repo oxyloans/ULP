@@ -407,8 +407,20 @@ function LenderBreakupModal({
   );
 }
 
-// ─── Pay Progress Modal ───────────────────────────────────────────────────────
-function PayProgressModal({ progress, onClose }) {
+// ─── Bulk Progress Modal ──────────────────────────────────────────────────────
+function PayProgressModal({
+  progress,
+  onClose,
+  processingTitle = 'Processing Payments…',
+  completeTitle = 'Processing Complete',
+  noun = 'processed',
+  processingLabel = 'Processing',
+  doneLabel = 'Done',
+  accentColor = '#059669',
+  accentGradient = 'linear-gradient(135deg,#10b981,#059669)',
+  barGradient = 'linear-gradient(90deg,#10b981,#059669)',
+  showSelectedSummary = false,
+}) {
   if (!progress) return null;
   const { total, done, results } = progress;
   const isComplete = done >= total;
@@ -424,20 +436,22 @@ function PayProgressModal({ progress, onClose }) {
 
         {/* Header */}
         <div className="px-6 py-4 flex items-center justify-between"
-          style={{ borderBottom: '1px solid var(--border)', background: 'rgba(5,150,105,0.06)' }}>
+          style={{ borderBottom: '1px solid var(--border)', background: `${accentColor}10` }}>
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: 'rgba(5,150,105,0.12)', border: '1px solid rgba(5,150,105,0.3)', color: '#059669' }}>
+              style={{ background: `${accentColor}1f`, border: `1px solid ${accentColor}4d`, color: accentColor }}>
               {isComplete
                 ? <CheckIcon />
                 : <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10" strokeOpacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round"/></svg>}
             </div>
             <div>
               <p className="text-sm font-black" style={{ color: 'var(--text-primary)' }}>
-                {isComplete ? 'Processing Complete' : 'Processing Payments…'}
+                {isComplete ? completeTitle : processingTitle}
               </p>
               <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                {done} of {total} deal{total !== 1 ? 's' : ''} processed
+                {showSelectedSummary
+                  ? `${total} deal${total !== 1 ? 's' : ''} selected · ${done} of ${total} ${noun}`
+                  : `${done} of ${total} deal${total !== 1 ? 's' : ''} ${noun}`}
               </p>
             </div>
           </div>
@@ -452,7 +466,9 @@ function PayProgressModal({ progress, onClose }) {
         {/* Progress bar */}
         <div className="px-6 pt-5 pb-2">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>Progress</span>
+            <span className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
+              Progress ({done}/{total})
+            </span>
             <span className="text-sm font-black tabular-nums"
               style={{ color: pct === 100 ? '#059669' : '#3b82f6', fontFamily: "'JetBrains Mono', monospace" }}>
               {pct}%
@@ -465,7 +481,7 @@ function PayProgressModal({ progress, onClose }) {
                 width: `${pct}%`,
                 background: errorCount > 0 && isComplete
                   ? 'linear-gradient(90deg,#059669,#ef4444)'
-                  : 'linear-gradient(90deg,#10b981,#059669)',
+                  : barGradient,
                 transition: 'width 0.4s ease',
                 borderRadius: '9999px',
               }}
@@ -529,7 +545,7 @@ function PayProgressModal({ progress, onClose }) {
                          : r.status === 'processing' ? '#3b82f6'
                          : 'var(--text-muted)',
                   }}>
-                  {r.status === 'processing' ? 'Processing' : r.status === 'done' ? 'Done' : r.status === 'error' ? 'Failed' : 'Waiting'}
+                  {r.status === 'processing' ? processingLabel : r.status === 'done' ? doneLabel : r.status === 'error' ? 'Failed' : 'Waiting'}
                 </span>
               </div>
             ))}
@@ -553,7 +569,7 @@ function PayProgressModal({ progress, onClose }) {
               </div>
               <button onClick={onClose}
                 className="px-4 py-1.5 rounded-xl text-xs font-bold transition-all hover:scale-[1.02]"
-                style={{ background: 'linear-gradient(135deg,#10b981,#059669)', color: '#fff', boxShadow: '0 4px 12px rgba(5,150,105,0.35)' }}>
+                style={{ background: accentGradient, color: '#fff', boxShadow: `0 4px 12px ${accentColor}59` }}>
                 Close
               </button>
             </div>
@@ -906,11 +922,14 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
   const [selected, setSelected] = useState(new Set());
+  const [selectedInitiated, setSelectedInitiated] = useState(new Set());
   const [paidMap, setPaidMap]   = useState({});   // id → { date }
   const [tab, setTab]           = useState('INITIATED');
   const [paidModal, setPaidModal]   = useState(false);
   const [payLoading, setPayLoading] = useState(false);
   const [payProgress, setPayProgress] = useState(null); // { deals, results: [{id,name,status:'pending'|'processing'|'done'|'error',msg}] }
+  const [generateLoading, setGenerateLoading] = useState(false);
+  const [generateProgress, setGenerateProgress] = useState(null);
   const [lenderModalOpen, setLenderModalOpen] = useState(false);
   const [lenderModalLoading, setLenderModalLoading] = useState(false);
   const [lenderModalError, setLenderModalError] = useState('');
@@ -975,6 +994,7 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
   const getStatus = (d) => (paidMap[d.id] ? 'EXECUTED' : (d.status ?? mapPaymentStatus(d.paymentStatus)));
   const getPaidDate = (d) => paidMap[d.id]?.date ?? null;
   const getLendersCount = (d) => interestSummaryByDeal[d.id]?.lenders ?? d.lenders ?? null;
+  const hasZeroUsers = (d) => getLendersCount(d) !== null && Number(getLendersCount(d)) === 0;
   const getInterestAmount = (d) => interestSummaryByDeal[d.id]?.interestAmount ?? d.interestAmount ?? null;
   const formatOptionalINR = (value) => value === null || value === undefined ? '—' : fmtINR(value);
 
@@ -994,7 +1014,19 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
     : tab === 'GENERATED' ? generatedDeals
     : executedDeals;
 
-  const generatedFiltered = filtered.filter(d => getStatus(d) === 'GENERATED');
+  const initiatedFiltered = filtered.filter(d => getStatus(d) === 'INITIATED' && !hasZeroUsers(d));
+  const allInitiatedSelected = initiatedFiltered.length > 0 && initiatedFiltered.every(d => selectedInitiated.has(d.id));
+
+  const toggleAllInitiated = () => {
+    if (allInitiatedSelected) {
+      setSelectedInitiated(prev => { const n = new Set(prev); initiatedFiltered.forEach(d => n.delete(d.id)); return n; });
+    } else {
+      setSelectedInitiated(prev => { const n = new Set(prev); initiatedFiltered.forEach(d => n.add(d.id)); return n; });
+    }
+  };
+  const toggleOneInitiated = (id) => setSelectedInitiated(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+
+  const generatedFiltered = filtered.filter(d => getStatus(d) === 'GENERATED' && !hasZeroUsers(d));
   const allGeneratedSelected = generatedFiltered.length > 0 && generatedFiltered.every(d => selected.has(d.id));
 
   const toggleAll = () => {
@@ -1006,12 +1038,89 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
   };
   const toggleOne = (id) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
-  const selectedDeals = deals.filter(d => selected.has(d.id));
+  const selectedDeals = generatedDeals.filter(d => selected.has(d.id) && !hasZeroUsers(d));
   const selectedTotal = selectedDeals.reduce((s, d) => s + Number(getInterestAmount(d) ?? d.amount ?? 0), 0);
+  const selectedInitiatedDeals = initiatedDeals.filter(d => selectedInitiated.has(d.id) && !hasZeroUsers(d));
+  const selectedInitiatedTotal = selectedInitiatedDeals.reduce((s, d) => s + Number(getInterestAmount(d) ?? d.amount ?? 0), 0);
   const totalInitiatedInterest = initiatedDeals.reduce((s, d) => s + Number(getInterestAmount(d) ?? 0), 0);
   const totalGeneratedInterest = generatedDeals.reduce((s, d) => s + Number(getInterestAmount(d) ?? 0), 0);
   const totalExecutedInterest  = executedDeals.reduce((s, d) => s + Number(getInterestAmount(d) ?? 0), 0);
   const totalInterest = deals.reduce((s, d) => s + Number(getInterestAmount(d) ?? 0), 0);
+
+  const buildApprovalPayload = (dealId, sheetGeneratedDate, rows) => ({
+    dealId,
+    sheetGeneratedDate,
+    usersDealsBasedInterestInfoDto: rows.map((r) => ({
+      userName: r?.userName ?? null,
+      userId: r?.userId ?? null,
+      bankName: r?.bankName ?? null,
+      accountNumber: r?.accountNumber ?? null,
+      roi: Number(r?.roi ?? 0),
+      interestAmount: Number(r?.interestAmount ?? 0),
+      principalAmount: Number(r?.principalAmount ?? 0),
+      days: Number(r?.days ?? 0),
+      ifscCode: r?.ifscCode ?? null,
+    })),
+  });
+
+  const handleBulkGenerateFiles = async () => {
+    if (selectedInitiatedDeals.length === 0 || generateLoading) return;
+    setGenerateLoading(true);
+
+    const today = new Date().toISOString().split('T')[0];
+    const initialResults = selectedInitiatedDeals.map(d => ({
+      id: d.id,
+      name: d.dealName,
+      status: 'pending',
+      msg: '',
+    }));
+    setGenerateProgress({ total: selectedInitiatedDeals.length, done: 0, results: initialResults });
+
+    for (let i = 0; i < selectedInitiatedDeals.length; i++) {
+      const deal = selectedInitiatedDeals[i];
+
+      setGenerateProgress(prev => ({
+        ...prev,
+        results: prev.results.map(r => r.id === deal.id ? { ...r, status: 'processing' } : r),
+      }));
+
+      try {
+        if (hasZeroUsers(deal)) {
+          throw new Error('Skipped: 0 users in deal');
+        }
+        const res = await getInterestBreakUpByDeal(deal.id);
+        const rows = Array.isArray(res?.usersDealsBasedInterestInfoDto)
+          ? res.usersDealsBasedInterestInfoDto
+          : Array.isArray(res) ? res : [];
+
+        if (rows.length === 0) {
+          throw new Error('No lenders found for this deal');
+        }
+
+        // Bulk generation only triggers server-side sheet generation without downloading individual files
+        await submitInterestApprovals(buildApprovalPayload(deal.id, today, rows));
+
+        setDeals(prev => prev.map(row =>
+          row.id === deal.id ? { ...row, status: 'GENERATED', sheetGeneratedDate: today } : row
+        ));
+        setGenerateProgress(prev => ({
+          ...prev,
+          done: prev.done + 1,
+          results: prev.results.map(r => r.id === deal.id ? { ...r, status: 'done', msg: 'Excel sheet generated' } : r),
+        }));
+      } catch (e) {
+        const msg = e?.message ?? 'Failed to generate';
+        setGenerateProgress(prev => ({
+          ...prev,
+          done: prev.done + 1,
+          results: prev.results.map(r => r.id === deal.id ? { ...r, status: 'error', msg } : r),
+        }));
+      }
+    }
+
+    setSelectedInitiated(new Set());
+    setGenerateLoading(false);
+  };
 
   const handleMarkPaid = async (paidDate) => {
     const normalizedPaidDate = normalizeDateToYmd(paidDate);
@@ -1035,6 +1144,9 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
       }));
 
       try {
+        if (hasZeroUsers(deal)) {
+          throw new Error('Skipped: 0 users in deal');
+        }
         const res = await getInterestBreakUpByDeal(deal.id);
         const rows = Array.isArray(res?.usersDealsBasedInterestInfoDto)
           ? res.usersDealsBasedInterestInfoDto
@@ -1089,6 +1201,10 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
     setLenderRows([]);
     setSelectedLenderIds(new Set());
     setLenderPaymentMeta({ actualInterestDate: null, sheetGeneratedDate: null });
+    if (hasZeroUsers(deal)) {
+      setLenderModalLoading(false);
+      return;
+    }
     try {
       const res = await getInterestBreakUpByDeal(deal.id);
       const rows = Array.isArray(res?.usersDealsBasedInterestInfoDto)
@@ -1117,21 +1233,9 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
     setLenderActionLoading(true);
     try {
       const today = new Date().toISOString().split('T')[0];
-      const approvalRes = await submitInterestApprovals({
-        dealId: selectedDealForLenders.id,
-        sheetGeneratedDate: today,
-        usersDealsBasedInterestInfoDto: lenderRows.map((r) => ({
-          userName: r?.userName ?? null,
-          userId: r?.userId ?? null,
-          bankName: r?.bankName ?? null,
-          accountNumber: r?.accountNumber ?? null,
-          roi: Number(r?.roi ?? 0),
-          interestAmount: Number(r?.interestAmount ?? 0),
-          principalAmount: Number(r?.principalAmount ?? 0),
-          days: Number(r?.days ?? 0),
-          ifscCode: r?.ifscCode ?? null,
-        })),
-      });
+      const approvalRes = await submitInterestApprovals(
+        buildApprovalPayload(selectedDealForLenders.id, today, lenderRows)
+      );
 
       const responseUrl = normalizeDownloadUrl(
         typeof approvalRes === 'string'
@@ -1357,6 +1461,22 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
         />
       )}
 
+      {generateProgress && (
+        <PayProgressModal
+          progress={generateProgress}
+          onClose={() => setGenerateProgress(null)}
+          processingTitle="Generating Interest Files…"
+          completeTitle="Generation Complete"
+          noun="generated"
+          processingLabel="Generating"
+          doneLabel="Generated"
+          accentColor="#6366f1"
+          accentGradient="linear-gradient(135deg,#6366f1,#4f46e5)"
+          barGradient="linear-gradient(90deg,#818cf8,#6366f1)"
+          showSelectedSummary
+        />
+      )}
+
       <div className="grid gap-5">
         {/* Header */}
         <div className="flex items-center justify-between flex-wrap gap-3">
@@ -1407,11 +1527,24 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
               </button>
             ))}
           </div>
-          {selected.size > 0 && (
+          {tab === 'INITIATED' && selectedInitiatedDeals.length > 0 && (
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
+              style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.25)' }}>
+              <span className="text-xs font-bold" style={{ color: '#818cf8' }}>
+                {selectedInitiatedDeals.length} selected · {fmtINR(selectedInitiatedTotal)} interest
+              </span>
+              <button onClick={() => setSelectedInitiated(new Set())}
+                className="w-5 h-5 rounded-md flex items-center justify-center"
+                style={{ background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+                <CloseIcon />
+              </button>
+            </div>
+          )}
+          {tab !== 'INITIATED' && selectedDeals.length > 0 && (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
               style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(59,130,246,0.25)' }}>
               <span className="text-xs font-bold" style={{ color: '#3b82f6' }}>
-                {selected.size} selected · {fmtINR(selectedTotal)} interest
+                {selectedDeals.length} selected · {fmtINR(selectedTotal)} interest
               </span>
               <button onClick={() => setSelected(new Set())}
                 className="w-5 h-5 rounded-md flex items-center justify-center"
@@ -1440,12 +1573,23 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full"
               style={{ background: 'rgba(168,85,247,0.12)', color: '#c084fc' }}>{filtered.length}</span>
             {tab === 'INITIATED' && !loading && (
-              <div className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded-xl"
-                style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)' }}>
-                <CoinIcon />
-                <div>
-                  <p className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Total Interest</p>
-                  <p className="text-sm font-black" style={{ color: '#f59e0b', fontFamily: "'JetBrains Mono', monospace" }}>{fmtINR(totalInitiatedInterest)}</p>
+              <div className="ml-auto flex items-center gap-2 flex-wrap">
+                {selectedInitiatedDeals.length > 0 && (
+                  <button
+                    onClick={handleBulkGenerateFiles}
+                    disabled={generateLoading}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all hover:scale-105 disabled:opacity-60"
+                    style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', color: '#fff', boxShadow: '0 4px 14px rgba(99,102,241,0.35)' }}>
+                    <CheckIcon /> {generateLoading ? 'Generating…' : `Generate Files (${selectedInitiatedDeals.length})`}
+                  </button>
+                )}
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
+                  style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)' }}>
+                  <CoinIcon />
+                  <div>
+                    <p className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Total Interest</p>
+                    <p className="text-sm font-black" style={{ color: '#f59e0b', fontFamily: "'JetBrains Mono', monospace" }}>{fmtINR(totalInitiatedInterest)}</p>
+                  </div>
                 </div>
               </div>
             )}
@@ -1483,10 +1627,21 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--input-bg)' }}>
-                    {/* Select checkbox column — only shown when the Generated tab is active */}
-                    {(tab === 'GENERATED' || tab === 'ALL') && (
+                    {/* Select checkbox column — shown for Initiated, Generated, and All tabs */}
+                    {(tab === 'INITIATED' || tab === 'GENERATED' || tab === 'ALL') && (
                       <th className="py-3 px-4 text-xs uppercase tracking-widest font-semibold text-left whitespace-nowrap"
                         style={{ color: 'var(--text-muted)', width: 44 }}>
+                        {tab === 'INITIATED' && (
+                          <button onClick={toggleAllInitiated}
+                            title={allInitiatedSelected ? 'Deselect all' : 'Select all Initiated'}
+                            className="w-5 h-5 rounded-md flex items-center justify-center transition-all"
+                            style={{
+                              background: allInitiatedSelected ? 'rgba(99,102,241,0.85)' : 'var(--input-bg)',
+                              border: '1.5px solid rgba(99,102,241,0.45)', color: '#fff',
+                            }}>
+                            {allInitiatedSelected && <CheckIcon />}
+                          </button>
+                        )}
                         {tab === 'GENERATED' && (
                           <button onClick={toggleAll}
                             title={allGeneratedSelected ? 'Deselect all' : 'Select all Generated'}
@@ -1508,32 +1663,52 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
                 </thead>
                 <tbody>
                   {filtered.length === 0 ? (
-                    <tr><td colSpan={(tab === 'GENERATED' || tab === 'ALL') ? 11 : 10} className="py-14 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No deals in this category</td></tr>
+                    <tr><td colSpan={(tab === 'INITIATED' || tab === 'GENERATED' || tab === 'ALL') ? 11 : 10} className="py-14 text-center text-sm" style={{ color: 'var(--text-muted)' }}>No deals in this category</td></tr>
                   ) : filtered.map((deal, idx) => {
-                    const isPaid    = getStatus(deal) === 'PAID';
-                    const isGenerated = getStatus(deal) === 'GENERATED';
-                    const isChecked = selected.has(deal.id);
+                    const status      = getStatus(deal);
+                    const isPaid      = status === 'PAID';
+                    const isInitiated = status === 'INITIATED';
+                    const isGenerated = status === 'GENERATED';
+                    const zeroUsers   = hasZeroUsers(deal);
+                    const showCheckboxCol = (tab === 'INITIATED' || tab === 'GENERATED' || tab === 'ALL');
+                    const isInitiatedChecked = tab === 'INITIATED' && isInitiated && !zeroUsers && selectedInitiated.has(deal.id);
+                    const isGeneratedChecked = tab !== 'INITIATED' && isGenerated && !zeroUsers && selected.has(deal.id);
+                    const isChecked = isInitiatedChecked || isGeneratedChecked;
                     const paidDate  = getPaidDate(deal);
-                    const showCheckboxCol = (tab === 'GENERATED' || tab === 'ALL');
                     return (
                       <tr key={deal.id}
-                        style={{ borderBottom: '1px solid var(--border)', background: isChecked ? 'rgba(59,130,246,0.05)' : 'transparent' }}
+                        style={{ borderBottom: '1px solid var(--border)', background: isChecked ? (isInitiatedChecked ? 'rgba(99,102,241,0.05)' : 'rgba(59,130,246,0.05)') : 'transparent' }}
                         onMouseEnter={e => { if (!isChecked) e.currentTarget.style.background = 'var(--row-hover)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.background = isChecked ? 'rgba(59,130,246,0.05)' : 'transparent'; }}>
+                        onMouseLeave={e => { e.currentTarget.style.background = isChecked ? (isInitiatedChecked ? 'rgba(99,102,241,0.05)' : 'rgba(59,130,246,0.05)') : 'transparent'; }}>
 
-                        {/* Checkbox — only rendered for Generated deals when col is shown */}
+                        {/* Checkbox — rendered for Initiated deals on Initiated tab, and Generated deals on Generated/All tabs */}
                         {showCheckboxCol && (
                           <td className="py-3.5 px-4">
-                            {isGenerated ? (
-                              <button onClick={() => toggleOne(deal.id)}
-                                title={isChecked ? 'Deselect deal' : 'Select to mark paid'}
-                                className="w-5 h-5 rounded-md flex items-center justify-center transition-all"
+                            {tab === 'INITIATED' && isInitiated ? (
+                              <button
+                                disabled={zeroUsers}
+                                onClick={() => toggleOneInitiated(deal.id)}
+                                title={zeroUsers ? 'No users in this deal' : isInitiatedChecked ? 'Deselect deal' : 'Select to generate file'}
+                                className="w-5 h-5 rounded-md flex items-center justify-center transition-all disabled:opacity-35 disabled:cursor-not-allowed"
                                 style={{
-                                  background: isChecked ? 'rgba(59,130,246,0.85)' : 'var(--input-bg)',
-                                  border: `1.5px solid ${isChecked ? 'rgba(59,130,246,0.85)' : 'rgba(59,130,246,0.35)'}`,
+                                  background: isInitiatedChecked ? 'rgba(99,102,241,0.85)' : 'var(--input-bg)',
+                                  border: `1.5px solid ${isInitiatedChecked ? 'rgba(99,102,241,0.85)' : 'rgba(99,102,241,0.35)'}`,
                                   color: '#fff',
                                 }}>
-                                {isChecked && <CheckIcon />}
+                                {isInitiatedChecked && <CheckIcon />}
+                              </button>
+                            ) : tab !== 'INITIATED' && isGenerated ? (
+                              <button
+                                disabled={zeroUsers}
+                                onClick={() => toggleOne(deal.id)}
+                                title={zeroUsers ? 'No users in this deal' : isGeneratedChecked ? 'Deselect deal' : 'Select to mark paid'}
+                                className="w-5 h-5 rounded-md flex items-center justify-center transition-all disabled:opacity-35 disabled:cursor-not-allowed"
+                                style={{
+                                  background: isGeneratedChecked ? 'rgba(59,130,246,0.85)' : 'var(--input-bg)',
+                                  border: `1.5px solid ${isGeneratedChecked ? 'rgba(59,130,246,0.85)' : 'rgba(59,130,246,0.35)'}`,
+                                  color: '#fff',
+                                }}>
+                                {isGeneratedChecked && <CheckIcon />}
                               </button>
                             ) : (
                               <span className="w-5 h-5 block" />
@@ -1597,11 +1772,13 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
                           <div className="flex items-center gap-2">
                             {isGenerated && (
                               <button
+                                disabled={zeroUsers}
+                                title={zeroUsers ? 'No users in this deal' : 'Mark Paid'}
                                 onClick={() => {
                                   setSelected(new Set([deal.id]));
                                   setPaidModal(true);
                                 }}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all hover:scale-105 whitespace-nowrap"
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all hover:scale-105 whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
                                 style={{ background: 'rgba(5,150,105,0.1)', color: '#059669', border: '1px solid rgba(5,150,105,0.25)' }}>
                                 <CheckIcon />
                                 Mark Paid
@@ -1637,9 +1814,14 @@ export function InterestDealsTable({ period, onBack, pageTitle, mockDeals, fetch
                 <span className="text-xs font-bold" style={{ color: '#059669' }}>
                   Total interest amount · {fmtINR(filtered.reduce((sum, deal) => sum + Number(getInterestAmount(deal) ?? 0), 0))}
                 </span>
-                {selected.size > 0 && (
+                {tab === 'INITIATED' && selectedInitiatedDeals.length > 0 && (
+                  <span className="text-xs font-bold" style={{ color: '#818cf8' }}>
+                    {selectedInitiatedDeals.length} selected · {fmtINR(selectedInitiatedTotal)}
+                  </span>
+                )}
+                {tab !== 'INITIATED' && selectedDeals.length > 0 && (
                   <span className="text-xs font-bold" style={{ color: '#c084fc' }}>
-                    {selected.size} selected · {fmtINR(selectedTotal)}
+                    {selectedDeals.length} selected · {fmtINR(selectedTotal)}
                   </span>
                 )}
               </div>
