@@ -38,6 +38,7 @@ export default function RealGoldDeal() {
 
   const q = search.trim().toLowerCase();
   const filtered = allDeals.filter(l => {
+    if (l.status !== 'Open') return false;
     if (l.userIds && l.userIds.trim()) {
       const allowed = l.userIds.split(',').map(id => id.trim()).filter(Boolean);
       if (allowed.length > 0 && !allowed.includes(user?.userId ?? '')) return false;
