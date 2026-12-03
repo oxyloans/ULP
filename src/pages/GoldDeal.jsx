@@ -23,10 +23,10 @@ export default function GoldDeal() {
 
   useEffect(() => {
     setLoading(true);
-    getSdLots("NORMAL")
+    getSdLots("GOLD")
       .then(data => {
         if (Array.isArray(data)) {
-          setAllDeals(data.map(mapDeal).filter(l => l.globalDealType === 'GOLD'));
+          setAllDeals(data.map(mapDeal));
         }
       })
       .catch(e => setError(e.message ?? 'Failed to load gold deals'))

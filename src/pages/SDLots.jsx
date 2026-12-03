@@ -560,14 +560,13 @@ export default function SDLots() {
 
   useEffect(() => {
     setLoading(true);
-    getSdLots("NORMAL")
+    getSdLots("SDLOT")
       .then(data => { if (Array.isArray(data)) setAllLots(data.map(mapDeal)); })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 
-  // Only SDLOT deals
-  const lots = allLots.filter(l => !l.globalDealType || l.globalDealType === 'SDLOT');
+  const lots = allLots;
 
   const roiOptions    = ['All', '< 1.5%', '1.5–2%', '> 2%'];
   const payoutOptions = ['All', ...new Set(lots.map(l => l.payoutType))];

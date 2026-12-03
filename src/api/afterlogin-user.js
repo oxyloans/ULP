@@ -82,15 +82,16 @@ export async function getUserUtrDetails() {
 // ══════════════════════════════════════════════════════════════════════════════
 
 /**
- * GET /oxybrick-service/getDealsBasedOnDealType/NORMAL
+ * GET /oxybrick-service/getDealsBasedOnDealType/NORMAL/{globalDealType}
+ * globalDealType: SDLOT | GOLDLOT | ASSET | REALGOLD
  * Returns array of deals with shape:
  * { id, dealAmount, dealName, fundsAcceptanceStartDate, fundsAcceptanceEndDate,
  *   duration, loanActiveDate, emiEndDate, dealType, dealSubType, dealStatus,
  *   globalDealType, minimumParticipation, maxParticipation,
  *   monthlyInterest, quartelyInterest, halfInterest, yearlyInterest }
  */
-export async function getSdLots(dealType) {
-  return get('/oxybrick-service/getDealsBasedOnDealType/'+ dealType);
+export async function getSdLots(globalDealType) {
+  return get('/oxybrick-service/getDealsBasedOnDealType/NORMAL/' + globalDealType);
 }
 
 /**

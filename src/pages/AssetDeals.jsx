@@ -430,24 +430,11 @@ export default function AssetDeals() {
   const [areaFilter, setAreaFilter] = useState('All');
 
   useEffect(() => {
-    Promise.all([
-      getSdLots("NORMAL").catch(() => []),
-    ])
-    .then(([testDeals, normalDeals]) => {
-      const allDeals = [...(testDeals || []), ...(normalDeals || [])];
-      const uniqueDeals = [];
-      const seenIds = new Set();
-      for (const deal of allDeals) {
-        if (deal && deal.id && !seenIds.has(deal.id)) {
-          seenIds.add(deal.id);
-          if (deal.globalDealType === 'ASSET') {
-            uniqueDeals.push(deal);
-          }
-        }
-      }
-      setDeals(uniqueDeals.map(mapAssetDeal));
-    })
-    .catch(() => {})
+    getSdLots("ASSET")
+      .then(data => {
+        setDeals((data ?? []).map(mapAssetDeal));
+      })
+      .catch(() => {})
     .finally(() => setLoading(false));
   }, []);
 

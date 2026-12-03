@@ -23,10 +23,10 @@ export default function RealGoldDeal() {
 
   useEffect(() => {
     setLoading(true);
-    getSdLots("NORMAL")
+    getSdLots("REALGOLD")
       .then(data => {
         if (Array.isArray(data)) {
-          setAllDeals(data.map(mapDeal).filter(l => l.globalDealType === 'REALGOLD'));
+          setAllDeals(data.map(mapDeal));
         }
       })
       .catch(e => setError(e.message ?? 'Failed to load real gold deals'))
