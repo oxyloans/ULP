@@ -1271,7 +1271,7 @@ export default function MyParticipations() {
     setMigratedError("");
 
     Promise.allSettled([
-      getRunningDeals(),
+      getRunningDeals('SDLOT'),
       getUserOfflineParticipationDealsInfo(),
     ])
       .then(([runningRes, migratedRes]) => {

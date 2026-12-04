@@ -802,8 +802,21 @@ function RunningDealsSection() {
   const [typeFilter, setTypeFilter] = useState('All');
 
   useEffect(() => {
-    getRunningDeals()
-      .then(d => { if (d) setData(d); })
+    Promise.all([
+      getRunningDeals('SDLOT').catch(() => null),
+      getRunningDeals('GOLD').catch(() => null),
+      getRunningDeals('REALGOLD').catch(() => null),
+      getRunningDeals('ASSET').catch(() => null),
+    ])
+      .then(results => {
+        const merged = {
+          participationInfo: results.flatMap(r => r?.participationInfo ?? []),
+          userId: results.find(r => r?.userId)?.userId,
+          userName: results.find(r => r?.userName)?.userName,
+          mobileNumber: results.find(r => r?.mobileNumber)?.mobileNumber,
+        };
+        setData(merged);
+      })
       .catch(e => setError(e.message ?? 'Failed to load'))
       .finally(() => setLoading(false));
       
@@ -1256,7 +1269,17 @@ function OfflineSection({ fin, memberColor }) {
       } catch { /* fall through — getUserOfflineParticipationDealsInfo uses userId as fallback */ }
 
       const [runningRes, migratedRes, goldRes] = await Promise.allSettled([
-        getRunningDeals(),
+        Promise.all([
+          getRunningDeals('SDLOT').catch(() => null),
+          getRunningDeals('GOLD').catch(() => null),
+          getRunningDeals('REALGOLD').catch(() => null),
+          getRunningDeals('ASSET').catch(() => null),
+        ]).then(results => ({
+          participationInfo: results.flatMap(r => r?.participationInfo ?? []),
+          userId: results.find(r => r?.userId)?.userId,
+          userName: results.find(r => r?.userName)?.userName,
+          mobileNumber: results.find(r => r?.mobileNumber)?.mobileNumber,
+        })),
         getUserOfflineParticipationDealsInfo(migratedLenderId),
         getGoldDealsEarnings(),
       ]);
@@ -2323,7 +2346,17 @@ function useOfflineStats() {
 
     const load = async () => {
       const [runRes, migRes, goldRes] = await Promise.allSettled([
-        getRunningDeals(),
+        Promise.all([
+          getRunningDeals('SDLOT').catch(() => null),
+          getRunningDeals('GOLD').catch(() => null),
+          getRunningDeals('REALGOLD').catch(() => null),
+          getRunningDeals('ASSET').catch(() => null),
+        ]).then(results => ({
+          participationInfo: results.flatMap(r => r?.participationInfo ?? []),
+          userId: results.find(r => r?.userId)?.userId,
+          userName: results.find(r => r?.userName)?.userName,
+          mobileNumber: results.find(r => r?.mobileNumber)?.mobileNumber,
+        })),
         getUserOfflineParticipationDealsInfo(),
         getGoldDealsEarnings(),
       ]);

@@ -217,12 +217,12 @@ export async function getRevenueReport() {
 // ══════════════════════════════════════════════════════════════════════════════
 
 /**
- * GET /oxybrick-service/getRunningDeals/{userId}
+ * GET /oxybrick-service/getRunningDeals/{userId}/{goldDealType}
  * Returns: { userId, userName, mobileNumber, participationInfo: [...] }
  */
-export async function getRunningDeals() {
+export async function getRunningDeals(goldDealType) {
   const userId = getUserId();
-  return get(`/oxybrick-service/getRunningDeals/${userId}`);
+  return get(`/oxybrick-service/getRunningDeals/${userId}/${goldDealType}`);
 }
 
 /**

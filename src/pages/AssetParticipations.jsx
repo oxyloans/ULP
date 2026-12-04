@@ -864,14 +864,14 @@ export default function AssetParticipations() {
     setMigratedError("");
 
     Promise.allSettled([
-      getRunningDeals(),
+      getRunningDeals('ASSET'),
       getUserOfflineParticipationDealsInfo(),
     ])
     .then(([runningRes, migratedRes]) => {
       if (runningRes.status === "fulfilled" && runningRes.value) {
         setData(runningRes.value);
       } else {
-        setError(runningRes.reason?.message ?? "Failed to load running investments.");
+        setError(runningRes.reason?.message ?? "No running deal found.");
       }
 
       if (migratedRes.status === "fulfilled" && migratedRes.value) {

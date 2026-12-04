@@ -141,7 +141,7 @@ export default function AssetParticipate() {
       })
       .catch(() => {});
 
-    getRunningDeals()
+    getRunningDeals('ASSET')
       .then(data => {
         const info = Array.isArray(data?.participationInfo) ? data.participationInfo : [];
         const match = info.find(p => p.dealId === id);

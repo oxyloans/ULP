@@ -311,7 +311,7 @@ function MyParticipations() {
   const [expanded, setExpanded] = useState(null);
 
   useEffect(() => {
-    getRunningDeals()
+    getRunningDeals('SDLOT')
       .then(d => { if (d) setData(d); })
       .catch(() => {})
       .finally(() => setLoading(false));

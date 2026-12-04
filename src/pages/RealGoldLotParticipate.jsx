@@ -108,7 +108,7 @@ export default function RealGoldLotParticipate() {
       .catch(() => {})
       .finally(() => setLotLoading(false));
 
-    getRunningDeals()
+    getRunningDeals('REALGOLD')
       .then(data => {
         const info = Array.isArray(data?.participationInfo) ? data.participationInfo : [];
         const match = info.find(p => p.dealId === id);

@@ -301,7 +301,7 @@ export default function RealGoldDealsParticipated() {
   const load = () => {
     setLoading(true);
     setError('');
-    getRunningDeals()
+    getRunningDeals('REALGOLD')
       .then(res => setData(res))
       .catch(e => setError(e.message ?? 'Failed to load participations'))
       .finally(() => setLoading(false));

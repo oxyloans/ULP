@@ -144,7 +144,7 @@ export default function SDLotParticipate() {
       })
       .catch(() => {});
 
-    getRunningDeals()
+    getRunningDeals('SDLOT')
       .then(data => {
         const info = Array.isArray(data?.participationInfo) ? data.participationInfo : [];
         const match = info.find(p => p.dealId === id);
