@@ -354,7 +354,7 @@ export default function ClosedDeals() {
           mobileNumber: res.mobileNumber ?? null,
         });
 
-        const list = res?.participationInfo ?? [];
+        const list = res?.closedDeals ?? [];
         setDeals(list);
 
         const count = res?.closedDealsCount ?? list.length;
