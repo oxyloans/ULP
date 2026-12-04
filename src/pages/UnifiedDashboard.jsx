@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMode } from '../context/ModeContext';
 import { useFamily } from '../context/FamilyContext';
 import { useAuth } from '../context/AuthContext';
-import { getMemberFinancials, getFamilyAggregate, getUserProfile, getRunningDeals, migrateUserData, getUserOfflineParticipationDealsInfo, getGoldDealsEarnings, getGoldGrowthDetail, getFamilyMembersForOxyloans, getOxyloansEncryptKey, getOxyloansLenderContactInfo, sendOxyloansUlpMobileOtp, verifyOxyloansUlpMobileOtp, sendOxyloansUlpEmailOtp, verifyOxyloansUlpEmailOtp, getOxyloansLenderDeals, getMigrationOxyloansUserInfo } from '../api/afterlogin-user';
+import { getMemberFinancials, getFamilyAggregate, getUserProfile, getRunningDeals, getClosedDeals, migrateUserData, getUserOfflineParticipationDealsInfo, getGoldDealsEarnings, getGoldGrowthDetail, getFamilyMembersForOxyloans, getOxyloansEncryptKey, getOxyloansLenderContactInfo, sendOxyloansUlpMobileOtp, verifyOxyloansUlpMobileOtp, sendOxyloansUlpEmailOtp, verifyOxyloansUlpEmailOtp, getOxyloansLenderDeals, getMigrationOxyloansUserInfo } from '../api/afterlogin-user';
 import { formatINR } from '../utils/currency';
 import ProfileWarningBanner from '../components/ProfileWarningBanner';
 
@@ -794,52 +794,56 @@ function InterestModal({ payment, onClose }) {
 
 // ─── Running / Participated Deals ────────────────────────────────────────────
 function RunningDealsSection() {
-  const [data, setData]       = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState('');
-  const [expanded, setExpanded] = useState(null);
+  const [data, setData]               = useState(null);
+  const [closedDeals, setClosedDeals] = useState([]);
+  const [closedCount, setClosedCount] = useState(0);
+  const [loading, setLoading]         = useState(true);
+  const [error, setError]             = useState('');
+  const [expanded, setExpanded]       = useState(null);
   const [statusFilter, setStatusFilter] = useState('Active');
-  const [typeFilter, setTypeFilter] = useState('All');
+  const [typeFilter, setTypeFilter]     = useState('All');
 
   useEffect(() => {
     Promise.all([
-      getRunningDeals('SDLOT').catch(() => null),
-      getRunningDeals('GOLD').catch(() => null),
-      getRunningDeals('REALGOLD').catch(() => null),
-      getRunningDeals('ASSET').catch(() => null),
+      Promise.all([
+        getRunningDeals('SDLOT').catch(() => null),
+        getRunningDeals('GOLD').catch(() => null),
+        getRunningDeals('REALGOLD').catch(() => null),
+        getRunningDeals('ASSET').catch(() => null),
+      ]).then(results => ({
+        participationInfo: results.flatMap(r => r?.participationInfo ?? []),
+        userId: results.find(r => r?.userId)?.userId,
+        userName: results.find(r => r?.userName)?.userName,
+        mobileNumber: results.find(r => r?.mobileNumber)?.mobileNumber,
+      })),
+      getClosedDeals({ pageIndex: 0, pageSize: 1000 }).catch(() => null),
     ])
-      .then(results => {
-        const merged = {
-          participationInfo: results.flatMap(r => r?.participationInfo ?? []),
-          userId: results.find(r => r?.userId)?.userId,
-          userName: results.find(r => r?.userName)?.userName,
-          mobileNumber: results.find(r => r?.mobileNumber)?.mobileNumber,
-        };
-        setData(merged);
+      .then(([runningData, closedData]) => {
+        setData(runningData);
+        const list = closedData?.participationInfo ?? closedData?.closedDeals ?? [];
+        setClosedDeals(list);
+        setClosedCount(closedData?.closedDealsCount ?? list.length);
       })
       .catch(e => setError(e.message ?? 'Failed to load'))
       .finally(() => setLoading(false));
-      
   }, []);
 
   const fmtINR = (n) => formatINR(n ?? 0);
 
   const participations = data?.participationInfo ?? [];
   
-  // Filter by status (Active/Closed) - for now all are active, but structure is ready
-  const statusFiltered = statusFilter === 'Active' 
-    ? participations 
-    : participations.filter(p => p.dealStatus === 'CLOSED' || p.dealStatus === 'ACHIEVED');
+  // Active = running deals; Closed = getClosedDeals() response
+  const statusFiltered = statusFilter === 'Active'
+    ? participations
+    : closedDeals;
   
   // Filter by type (All/Offline/Online/CX/Remaining)
   const typeFiltered = typeFilter === 'All' 
     ? statusFiltered
     : statusFiltered.filter(p => {
         if (typeFilter === 'Remaining') {
-          // Show deals with remaining capacity
           return (p.remainingDealValue ?? 0) > 0;
         }
-        // For Offline/Online/CX - filter by amountTye or payment mode
         return p.amountTye === typeFilter || p.paymentMode === typeFilter;
       });
 
@@ -869,10 +873,10 @@ function RunningDealsSection() {
           {/* Summary strip */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
-              { label: 'Active Deals',     value: String(participations.length),  color: '#35a13e' },
-              { label: 'Total Invested',   value: fmtINR(totalInvested),          color: '#2673bb' },
-              { label: 'Total Updated',    value: fmtINR(totalUpdated),           color: '#f58311' },
-              { label: 'Avg ROI',          value: participations.length ? `${(participations.reduce((s,p) => s + (p.rateOfInterest ?? 0), 0) / participations.length).toFixed(1)}%` : '—', color: '#2673bb' },
+              { label: 'Active Deals',   value: String(participations.length), color: '#35a13e' },
+              { label: 'Closed Deals',   value: String(closedCount),           color: '#e95330' },
+              { label: 'Total Invested', value: fmtINR(totalInvested),         color: '#2673bb' },
+              { label: 'Avg ROI',        value: participations.length ? `${(participations.reduce((s,p) => s + (p.rateOfInterest ?? 0), 0) / participations.length).toFixed(1)}%` : '—', color: '#f58311' },
             ].map(s => (
               <div key={s.label} className="rounded-xl px-4 py-3"
                 style={{ background: `${s.color}0a`, border: `1px solid ${s.color}20` }}>
@@ -893,7 +897,7 @@ function RunningDealsSection() {
                 <div className="flex gap-1 ml-1 p-0.5 rounded-xl" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
                   {[
                     { label: 'Active', count: participations.length, color: '#35a13e' }, 
-                    { label: 'Closed', count: 0, color: '#2673bb' }
+                    { label: 'Closed', count: closedCount,           color: '#e95330' }
                   ].map(t => (
                     <button key={t.label} onClick={() => { setStatusFilter(t.label); setTypeFilter('All'); }}
                       className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
@@ -1017,8 +1021,12 @@ function RunningDealsSection() {
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-2">
                               <span className="text-xs px-2 py-0.5 rounded-full font-bold"
-                                style={{ background: 'rgba(53,161,62,0.12)', color: '#35a13e', border: '1px solid rgba(53,161,62,0.25)' }}>
-                                Active
+                                style={{
+                                  background: statusFilter === 'Closed' ? 'rgba(239,68,68,0.12)' : 'rgba(53,161,62,0.12)',
+                                  color:      statusFilter === 'Closed' ? '#ef4444'              : '#35a13e',
+                                  border:     statusFilter === 'Closed' ? '1px solid rgba(239,68,68,0.25)' : '1px solid rgba(53,161,62,0.25)',
+                                }}>
+                                {statusFilter === 'Closed' ? 'Closed' : 'Active'}
                               </span>
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
                                 className="w-3.5 h-3.5 transition-transform"
@@ -1255,6 +1263,8 @@ function OfflineSection({ fin, memberColor }) {
   const [goldEarningsData, setGoldEarningsData] = useState(null);
   const [goldInvestedByDealId, setGoldInvestedByDealId] = useState({});
   const [goldApprovedDateByDealId, setGoldApprovedDateByDealId] = useState({});
+  const [closedDealsCount, setClosedDealsCount] = useState(0);
+  const [closedDealsList, setClosedDealsList]   = useState([]);
   const PAYOUT_LABELS = { MONTHLY: 'Monthly', QUARTELY: 'Quarterly', HALFLY: 'Half-Yearly', YEARLY: 'Yearly', ENDOFTHEDEAL: 'End of Deal' };
   const PAYOUT_COLORS = { MONTHLY: '#35a13e', QUARTELY: '#2673bb', HALFLY: '#f58311', YEARLY: '#e95330', ENDOFTHEDEAL: '#6366f1' };
 
@@ -1268,7 +1278,7 @@ function OfflineSection({ fin, memberColor }) {
         migratedLenderId = migInfo?.lenderId ?? migInfo?.lender_id ?? null;
       } catch { /* fall through — getUserOfflineParticipationDealsInfo uses userId as fallback */ }
 
-      const [runningRes, migratedRes, goldRes] = await Promise.allSettled([
+      const [runningRes, migratedRes, goldRes, closedRes] = await Promise.allSettled([
         Promise.all([
           getRunningDeals('SDLOT').catch(() => null),
           getRunningDeals('GOLD').catch(() => null),
@@ -1282,6 +1292,7 @@ function OfflineSection({ fin, memberColor }) {
         })),
         getUserOfflineParticipationDealsInfo(migratedLenderId),
         getGoldDealsEarnings(),
+        getClosedDeals({ pageIndex: 0, pageSize: 1000 }),
       ]);
       if (ignore) return;
 
@@ -1292,6 +1303,12 @@ function OfflineSection({ fin, memberColor }) {
         setMigratedDeals(Array.isArray(migratedRes.value) ? migratedRes.value : []);
       } else {
         setMigratedDeals([]);
+      }
+      if (closedRes.status === 'fulfilled' && closedRes.value) {
+        const cd = closedRes.value;
+        const list = cd?.participationInfo ?? cd?.closedDeals ?? [];
+        setClosedDealsCount(cd?.closedDealsCount ?? list.length);
+        setClosedDealsList(list);
       }
       if (goldRes.status === 'fulfilled' && goldRes.value) {
         setGoldEarningsData(goldRes.value);
@@ -1554,6 +1571,10 @@ function OfflineSection({ fin, memberColor }) {
   }
 
   const getDealBucket = (p) => {
+    const gdt = String(p?.globalDealType ?? '').toUpperCase();
+    if (gdt === 'GOLD' || gdt === 'REALGOLD') return 'gold';
+    if (gdt === 'ASSET') return 'asset';
+    if (gdt === 'SDLOT') return 'sd';
     const text = `${p?.dealName ?? ''} ${p?.dealType ?? ''} ${p?.category ?? ''}`.toLowerCase();
     if (text.includes('gold')) return 'gold';
     if (text.includes('asset') || text.includes('property')) return 'asset';
@@ -1617,6 +1638,19 @@ function OfflineSection({ fin, memberColor }) {
     summaryMap.gold.totalInvested += goldDealsInvested;
     dedupedGoldDeals.forEach((d) => addPayoutCount(summaryMap.gold, d?.participationType, 1));
   }
+
+  // Add closed deals into the summary buckets
+  closedDealsList.forEach((p) => {
+    const bucket = getDealBucket(p);
+    const row = summaryMap[bucket];
+    if (!row) return;
+    const updates = p.updatedParticipation ?? [];
+    const investedFromUpdates = updates.reduce((s, u) => s + (u.updationParticipation ?? 0), 0);
+    row.deals += 1;
+    row.closedDeals += 1;
+    row.totalInvested += (p.participatedAmount ?? 0) + investedFromUpdates;
+    addPayoutCount(row, p.amountTye, 1);
+  });
 
   const totalSummary = summaryRows.reduce((acc, r) => ({
     key: 'total',
@@ -1724,6 +1758,29 @@ function OfflineSection({ fin, memberColor }) {
     });
   });
   const allTableDeals = [...runningTableDeals, ...migratedTableDeals, ...Array.from(goldById.values())];
+
+  // Map closed deals into the same shape for the table
+  const closedTableDeals = closedDealsList.map((p, idx) => {
+    const payout = normalizePayoutType(p?.amountTye);
+    const roi = Number(p?.rateOfInterest ?? 0);
+    const updatesAmount = (p?.updatedParticipation ?? []).reduce((s, u) => s + Number(u?.updationParticipation ?? 0), 0);
+    const totalAmount = Number(p?.participatedAmount ?? 0) + updatesAmount;
+    return {
+      key: p?.dealId ?? `closed-${idx}`,
+      source: 'closed',
+      dealName: p?.dealName ?? '—',
+      payoutType: payout,
+      baseAmount: Number(p?.participatedAmount ?? 0),
+      updatesAmount,
+      totalInvested: totalAmount,
+      roi,
+      roiDisplay: roi,
+      payoutAmount: totalAmount * (roi / 100),
+      monthlyInterest: monthlyEquivalent(totalAmount, payout, roi),
+      participatedDate: p?.participatedDate ?? '—',
+      status: 'Closed',
+    };
+  });
   const dealSummaryBaseRows = [
     { key: 'sd', label: 'SD Lot' },
     { key: 'gold', label: 'Gold Deals' },
@@ -1741,6 +1798,12 @@ function OfflineSection({ fin, memberColor }) {
   const dealSummaryBaseMap = Object.fromEntries(dealSummaryBaseRows.map(r => [r.key, r]));
   const bucketFromRow = (d) => {
     if (d?.source === 'gold') return 'gold';
+    if (d?.source === 'closed') {
+      const gdt = String(d?.globalDealType ?? '').toUpperCase();
+      if (gdt === 'GOLD' || gdt === 'REALGOLD') return 'gold';
+      if (gdt === 'ASSET') return 'asset';
+      if (gdt === 'SDLOT') return 'sd';
+    }
     const text = `${d?.dealName ?? ''}`.toLowerCase();
     if (text.includes('gold')) return 'gold';
     if (text.includes('asset') || text.includes('property')) return 'asset';
@@ -1762,6 +1825,13 @@ function OfflineSection({ fin, memberColor }) {
     else row.activeDeals += 1;
     addPayoutAmountToSummary(row, d?.payoutType, d?.payoutAmount ?? 0);
   });
+  closedTableDeals.forEach((d) => {
+    const row = dealSummaryBaseMap[bucketFromRow(d)];
+    if (!row) return;
+    row.totalInvested += Number(d?.totalInvested ?? 0);
+    row.closedDeals += 1;
+    addPayoutAmountToSummary(row, d?.payoutType, d?.payoutAmount ?? 0);
+  });
   const dealSummaryTotal = dealSummaryBaseRows.reduce((acc, r) => ({
     key: 'total',
     label: 'Total',
@@ -1775,8 +1845,7 @@ function OfflineSection({ fin, memberColor }) {
   }), { monthly: 0, quarterly: 0, halfYearly: 0, yearly: 0, activeDeals: 0, closedDeals: 0, totalInvested: 0 });
   const dealSummaryRowsForTable = [...dealSummaryBaseRows, dealSummaryTotal];
   const activeDeals = allTableDeals.filter(d => d.status === 'Active').length;
-  const closedDeals = allTableDeals.filter(d => d.status === 'Closed').length;
-  const totalParticipationCount = allTableDeals.length;
+  const totalParticipationCount = allTableDeals.length + closedTableDeals.length;
 
   //  Payout type donut 
   const payoutKeys = ['MONTHLY', 'QUARTELY', 'HALFLY', 'YEARLY'];
@@ -1793,14 +1862,14 @@ function OfflineSection({ fin, memberColor }) {
 
   const statusGroups = {
     Active: { count: activeDeals,  color: '#35a13e', glow: 'rgba(53,161,62,0.4)'  },
-    Closed: { count: closedDeals,  color: '#2673bb', glow: 'rgba(38,115,187,0.4)' },
+    Closed: { count: closedDealsCount, color: '#2673bb', glow: 'rgba(38,115,187,0.4)' },
   };
   const maxStatusCount = Math.max(...Object.values(statusGroups).map(g => g.count), 1);
 
   const kpis = [
     { label: 'Monthly Interest', Icon: I.Percent,     value: fmtAmt(totalMonthlyInterest), sub: `${MONTHS[currentMonth]} earnings`,       trend: null, trendUp: true, color: '#f58311', badge: 'This month'                    },
     { label: 'Active Deals',     Icon: I.Activity,    value: String(activeDeals),         sub: `${fmtAmt(totalInvested)} total invested`, trend: null, trendUp: true, color: '#35a13e', badge: activeDeals > 0 ? 'Live' : null },
-    { label: 'Closed Deals',     Icon: I.CheckCircle, value: String(closedDeals),         sub: 'Completed deals',                        trend: null, trendUp: true, color: '#2673bb', badge: null                            },
+    { label: 'Closed Deals',     Icon: I.CheckCircle, value: String(closedDealsCount),     sub: 'Completed deals',                        trend: null, trendUp: true, color: '#2673bb', badge: null                            },
     { label: 'Total Invested',   Icon: I.Wallet,      value: fmtAmt(totalInvested),       sub: `${totalParticipationCount} participations`, trend: null, trendUp: true, color: '#6366f1', badge: null                            },
   ];
 
@@ -1808,7 +1877,7 @@ function OfflineSection({ fin, memberColor }) {
   const modeColors = { All: '#f58311', MONTHLY: '#35a13e', QUARTELY: '#2673bb', HALFLY: '#f58311', YEARLY: '#e95330', ENDOFTHEDEAL: '#6366f1' };
   const baseDeals = dealTab === 'Active'
     ? allTableDeals.filter(d => d.status === 'Active')
-    : allTableDeals.filter(d => d.status === 'Closed');
+    : closedTableDeals;
   const filteredDeals = modeFilter === 'All'
     ? baseDeals
     : baseDeals.filter(d => normalizePayoutType(d?.payoutType) === modeFilter);
@@ -1917,7 +1986,7 @@ function OfflineSection({ fin, memberColor }) {
             </div>
             <div className="mt-3 pt-3 flex items-center justify-between" style={{ borderTop: '1px solid var(--border)' }}>
               <span className="text-xs" style={{ color: 'var(--text-muted)' }}>Total Deals</span>
-              <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{activeDeals + closedDeals}</span>
+              <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>{activeDeals + closedDealsCount}</span>
             </div>
           </GlassPanel>
         </div>
@@ -1929,8 +1998,8 @@ function OfflineSection({ fin, memberColor }) {
               <I.FileText />
               <div className="flex gap-1 ml-1 p-0.5 rounded-xl" style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
                 {[
-                  { label: 'Active', count: activeDeals, color: '#35a13e' },
-                  { label: 'Closed', count: closedDeals, color: '#2673bb' },
+                  { label: 'Active', count: activeDeals,      color: '#35a13e' },
+                  { label: 'Closed', count: closedDealsCount, color: '#2673bb' },
                 ].map(t => (
                   <button key={t.label} onClick={() => { setDealTab(t.label); setModeFilter('All'); }}
                     className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
