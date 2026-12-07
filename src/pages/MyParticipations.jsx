@@ -766,10 +766,10 @@ function InterestStatementModal({ deal, onClose }) {
                                           {row.updationParticiInterestStatement.map((upd, uIdx) => (
                                             <tr key={`upd-${uIdx}`} style={{ borderTop: "1px solid var(--border)" }}>
                                               <td className="py-2 px-3 text-xs font-bold" style={{ color: "var(--text-muted)" }}>{uIdx + 2}</td>
-                                              <td className="py-2 px-3 text-xs" style={{ color: "var(--text-primary)" }}>{upd?.participationDate ?? "-"}</td>
+                                              <td className="py-2 px-3 text-xs" style={{ color: "var(--text-primary)" }}>{upd?.updationParticipationDate ?? "-"}</td>
                                               <td className="py-2 px-3 text-xs" style={{ color: "var(--text-muted)" }}>{upd?.days ?? "-"}</td>
                                               <td className="py-2 px-3 font-bold tabular-nums whitespace-nowrap" style={{ color: INDIGO, fontFamily: "'JetBrains Mono',monospace" }}>
-                                                {upd?.participationAmount != null ? fmtINR(upd.participationAmount) : "-"}
+                                                {upd?.updationParticipationAmount != null ? fmtINR(upd.updationParticipationAmount) : "-"}
                                               </td>
                                               <td className="py-2 px-3 font-bold tabular-nums whitespace-nowrap" style={{ color: AMBER, fontFamily: "'JetBrains Mono',monospace" }}>
                                                 {fmtINR(upd?.interestAmount ?? 0)}
@@ -782,7 +782,7 @@ function InterestStatementModal({ deal, onClose }) {
                                           <tr style={{ borderTop: `2px solid ${PURPLE}30`, background: `${PURPLE}08` }}>
                                             <td colSpan={3} className="py-2 px-3 text-xs font-black uppercase" style={{ color: PURPLE }}>Total</td>
                                             <td className="py-2 px-3 font-black tabular-nums whitespace-nowrap" style={{ color: INDIGO, fontFamily: "'JetBrains Mono',monospace" }}>
-                                              {fmtINR((row?.participationAmount ?? 0) + row.updationParticiInterestStatement.reduce((s, u) => s + Number(u?.participationAmount ?? 0), 0))}
+                                              {fmtINR((row?.participationAmount ?? 0) + row.updationParticiInterestStatement.reduce((s, u) => s + Number(u?.updationParticipationAmount ?? 0), 0))}
                                             </td>
                                             <td className="py-2 px-3 font-black tabular-nums whitespace-nowrap" style={{ color: AMBER, fontFamily: "'JetBrains Mono',monospace" }}>
                                               {fmtINR((row?.interestAmount ?? 0) + row.updationParticiInterestStatement.reduce((s, u) => s + Number(u?.interestAmount ?? 0), 0))}
