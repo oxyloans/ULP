@@ -14,12 +14,20 @@ const SpinnerIcon = () => <div className="w-5 h-5 rounded-full border-2 border-t
 
 const TABS = [
   { key: 'NORMAL', label: 'Running Deals', color: '#10b981' },
-  { key: 'closed', label: 'Closed Deals', color: '#6366f1' },
-  { key: 'TEST', label: 'Test Deals', color: '#f59e0b' }
+  // { key: 'closed', label: 'Closed Deals', color: '#6366f1' },
+  // { key: 'TEST', label: 'Test Deals', color: '#f59e0b' }
 ];
+
+const DealType = [
+  {key: 'SDLOT', label: 'SD Lot',color: '#6366f1' },
+  {key: 'ASSET', label: 'Asset Based',color: '#6366f1'},
+  {key: 'GOLD',  label:'Gold Deal',color: '#6366f1'},
+  {key: 'REALGOLD', label:'Real Gold',color: '#6366f1'}
+]
 
 export default function AdminPrincipalInterest() {
   const [activeTab, setActiveTab] = useState('NORMAL');
+  const [dealTypeFilter, setDealTypeFilter] = useState('SDLOT')
   const [deals, setDeals] = useState([]);
   const [loadingDeals, setLoadingDeals] = useState(true);
   const [dealsError, setDealsError] = useState('');
@@ -37,10 +45,10 @@ export default function AdminPrincipalInterest() {
   const [dealSearch, setDealSearch] = useState('');
 
   // Load Deals
-  const loadDeals = (tab = activeTab) => {
+  const loadDeals = (tab = activeTab,deal = dealTypeFilter) => {
     setLoadingDeals(true);
     setDealsError('');
-    getAdminDeals(tab)
+    getAdminDeals(tab,deal)
       .then(res => {
         const list = res?.listOfLendersInformation ?? (Array.isArray(res) ? res : []);
         setDeals(list);
@@ -55,7 +63,7 @@ export default function AdminPrincipalInterest() {
   useEffect(() => {
     setDealSearch('');
     loadDeals(activeTab);
-  }, [activeTab]);
+  }, [activeTab,dealTypeFilter]);
 
   // Load Initiated Users
   const loadInitiatedUsers = (dealId, type) => {
@@ -509,9 +517,11 @@ export default function AdminPrincipalInterest() {
         </div>
       )}
 
+      
+
       {/* Tab controls & Search */}
       <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex gap-1 p-1 rounded-2xl flex-shrink-0"
+        {/* <div className="flex gap-1 p-1 rounded-2xl flex-shrink-0"
           style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
           {TABS.map(t => (
             <button
@@ -519,6 +529,22 @@ export default function AdminPrincipalInterest() {
               onClick={() => setActiveTab(t.key)}
               className="px-5 py-2 rounded-xl text-sm font-bold transition-all"
               style={activeTab === t.key
+                ? { background: t.color, color: '#fff', boxShadow: `0 4px 14px ${t.color}35` }
+                : { background: 'transparent', color: 'var(--text-muted)' }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div> */}
+
+        <div className="flex gap-1 p-1 rounded-2xl flex-shrink-0"
+          style={{ background: 'var(--input-bg)', border: '1px solid var(--border)' }}>
+          {DealType.map(t => (
+            <button
+              key={t.key}
+              onClick={() => setDealTypeFilter(t.key)}
+              className="px-5 py-2 rounded-xl text-sm font-bold transition-all"
+              style={dealTypeFilter === t.key
                 ? { background: t.color, color: '#fff', boxShadow: `0 4px 14px ${t.color}35` }
                 : { background: 'transparent', color: 'var(--text-muted)' }}
             >

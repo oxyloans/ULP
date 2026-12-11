@@ -41,15 +41,18 @@ function TypewriterText({ dark }) {
     setDisplayed("");
     setDone(false);
     let i = 0;
+    let tick;
     const start = setTimeout(() => {
-      const tick = setInterval(() => {
+      tick = setInterval(() => {
         i++;
         setDisplayed(full.slice(0, i));
         if (i >= full.length) { clearInterval(tick); setDone(true); }
       }, 48);
-      return () => clearInterval(tick);
     }, 300);
-    return () => clearTimeout(start);
+    return () => {
+      clearTimeout(start);
+      clearInterval(tick);
+    };
   }, []);
 
   const shownLine1 = displayed.slice(0, Math.min(displayed.length, line1.length));
@@ -60,10 +63,10 @@ function TypewriterText({ dark }) {
   return (
     <div className="mb-1">
       {/* Shield icon + text row */}
-      <div className="flex items-center gap-4 mb-4">
+      <div className="ulp-tagline-row flex items-center gap-4 mb-4">
 
         {/* Shield — light blue rounded square, gradient icon, white checkmark */}
-        <div className="flex-shrink-0 w-16 h-16 rounded-2xl flex items-center justify-center relative overflow-hidden"
+        <div className="ulp-tagline-shield flex-shrink-0 w-16 h-16 rounded-2xl flex items-center justify-center relative overflow-hidden"
           style={{
             // background: dark ? "rgba(96,165,250,0.15)" : "#dbeafe",
             // boxShadow: dark ? "none" : "0 2px 8px rgba(59,130,246,0.1)",
@@ -87,14 +90,14 @@ function TypewriterText({ dark }) {
         </div>
 
         {/* Text */}
-        <div>
-          <p className="font-extrabold leading-tight"
-            style={{ fontSize: "1.45rem", color: dark ? "#ffffff" : "#1e3a8a" }}>
+        <div className="ulp-tagline-copy">
+          <p className="ulp-tagline-primary font-extrabold leading-tight"
+            style={{ color: dark ? "#ffffff" : "#1e3a8a" }}>
             {line1}
             {/* {cursorOnLine1 && <span className="tw-cursor" style={{ color: "#3b82f6", fontWeight: 200 }}>|</span>} */}
           </p>
-          <p className="font-bold mt-0.5"
-            style={{ fontSize: "1.1rem", color: dark ? "#93c5fd" : "#489cfbff" }}>
+          <p className="ulp-tagline-secondary font-bold mt-0.5"
+            style={{ color: dark ? "#93c5fd" : "#489cfbff" }}>
             {line2}
             {/* {cursorOnLine2 && <span className="tw-cursor" style={{ color: dark ? "#93c5fd" : "#047857", fontWeight: 400 }}>|</span>} */}
           </p>
@@ -137,6 +140,7 @@ const injectStyles = () => {
       .shield-animate { animation: shieldPulse 4s ease-in-out infinite; }
       .shield-bg-glow { animation: shieldGlow  6s ease-in-out infinite; }
       .check-draw     { stroke-dasharray: 20; animation: checkDraw 1.4s 0.6s ease forwards; opacity: 0; }
+      @keyframes floatUp { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
       @keyframes floatDown { 0%,100%{transform:translateY(0)}   50%{transform:translateY(12px)}  }
       @keyframes fadeSlideIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
       @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
@@ -177,6 +181,92 @@ const injectStyles = () => {
       /* Focus ring on inputs */
       .neu-input-focus:focus { outline: none; box-shadow: inset 4px 4px 8px #d1d5db, inset -4px -4px 8px #ffffff, 0 0 0 2.5px #3b82f6; }
       .d-neu-input-focus:focus { outline: none; box-shadow: inset 4px 4px 8px #0b0d12, inset -4px -4px 8px #1e2330, 0 0 0 2.5px #3b82f6; }
+
+      /* Responsive login layout — scoped to this page only. */
+      .ulp-login-page { min-height: 100vh; min-height: 100dvh; }
+      .ulp-login-page .ulp-mobile-brand { display: none; }
+      .ulp-login-page .ulp-login-layout,
+      .ulp-login-page .ulp-login-panel,
+      .ulp-login-page .ulp-brand-panel,
+      .ulp-login-page .ulp-secure-card,
+      .ulp-login-page .ulp-tagline-copy { min-width: 0; }
+      .ulp-login-page .ulp-brand-panel { min-height: 460px; padding: 2rem; }
+      .ulp-login-page .ulp-tagline-primary { font-size: 1.45rem; }
+      .ulp-login-page .ulp-tagline-secondary { font-size: 1.1rem; }
+      .ulp-login-page .ulp-error-text { min-width: 0; overflow-wrap: anywhere; }
+      .ulp-login-page .ulp-chart-bars { width: 210px; max-width: 100%; }
+      .ulp-login-page .ulp-chart-bar { flex-shrink: 1; min-width: 0; }
+      .ulp-login-page .ulp-loading-overlay {
+        box-sizing: border-box;
+        padding: 16px;
+        padding-top: max(16px, env(safe-area-inset-top));
+        padding-bottom: max(16px, env(safe-area-inset-bottom));
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+        overflow-y: auto;
+        overflow-x: hidden;
+        justify-content: flex-start;
+        overscroll-behavior: contain;
+      }
+      .ulp-login-page .ulp-loading-glow { width: 480px; height: 480px; max-width: 100%; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+      .ulp-login-page .ulp-loading-card { max-width: 100%; flex-shrink: 0; margin-block: auto; }
+      .ulp-login-page .ulp-loading-copy { min-width: 0; max-width: 100%; }
+      .ulp-login-page .ulp-loading-message { font-size: 1.6rem; overflow-wrap: anywhere; }
+
+      @media (max-width: 1023px) {
+        .ulp-login-page .ulp-login-header {
+          width: 100%; max-width: 540px; margin-inline: auto;
+          padding: 12px 16px;
+          padding-top: max(12px, env(safe-area-inset-top));
+          padding-left: max(16px, env(safe-area-inset-left));
+          padding-right: max(16px, env(safe-area-inset-right));
+        }
+        .ulp-login-page .ulp-mobile-brand { display: flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
+        .ulp-login-page .ulp-header-action { width: 44px; height: 44px; flex-shrink: 0; }
+        .ulp-login-page .ulp-login-main {
+          align-items: flex-start;
+          padding: 4px 14px 24px;
+          padding-left: max(14px, env(safe-area-inset-left));
+          padding-right: max(14px, env(safe-area-inset-right));
+          padding-bottom: max(24px, env(safe-area-inset-bottom));
+        }
+        .ulp-login-page .ulp-login-layout { width: 100%; max-width: 512px; margin-inline: auto; gap: 16px; }
+        .ulp-login-page .ulp-login-panel { order: -1; width: 100%; padding: 20px; border-radius: 24px; }
+        .ulp-login-page .ulp-brand-panel { width: 100%; min-height: auto; padding: 24px; border-radius: 24px; }
+        .ulp-login-page .ulp-login-panel.neu-outer,
+        .ulp-login-page .ulp-brand-panel.neu-outer { box-shadow: 0 8px 22px rgba(30, 58, 138, .10); }
+        .ulp-login-page .ulp-login-panel.d-neu-outer,
+        .ulp-login-page .ulp-brand-panel.d-neu-outer { box-shadow: 0 8px 22px rgba(0, 0, 0, .26); }
+        .ulp-login-page .ulp-secure-card { padding: 16px; }
+        .ulp-login-page .ulp-tagline-row { gap: 10px; margin-bottom: 14px; }
+        .ulp-login-page .ulp-tagline-shield { width: 52px; height: 52px; }
+        .ulp-login-page .ulp-tagline-shield svg { width: 38px; height: 38px; }
+        .ulp-login-page .ulp-tagline-primary { font-size: clamp(1rem, 4.5vw, 1.45rem); }
+        .ulp-login-page .ulp-tagline-secondary { font-size: clamp(.88rem, 3.7vw, 1.1rem); }
+        .ulp-login-page .ulp-brand-description br { display: none; }
+        .ulp-login-page .ulp-field { font-size: 16px; min-height: 48px; min-width: 0; }
+        .ulp-login-page .ulp-password-heading { gap: 6px; flex-wrap: wrap; }
+        .ulp-login-page .ulp-password-toggle { width: 44px; height: 44px; right: 3px; display: flex; align-items: center; justify-content: center; }
+        .ulp-login-page .ulp-login-action { min-height: 48px; padding-inline: 8px; text-align: center; }
+        .ulp-login-page .ulp-login-action svg { flex-shrink: 0; }
+        .ulp-login-page .ulp-loading-card { width: 100%; max-width: 400px; padding: 28px 20px; gap: 20px; }
+        .ulp-login-page .ulp-loading-message { font-size: clamp(1.05rem, 4.8vw, 1.6rem); }
+      }
+      @media (max-width: 374px) {
+        .ulp-login-page .ulp-login-header { gap: 8px; padding-inline: 12px; }
+        .ulp-login-page .ulp-login-main { padding-inline: 10px; }
+        .ulp-login-page .ulp-login-panel { padding: 12px; border-radius: 20px; }
+        .ulp-login-page .ulp-secure-card { padding: 12px; }
+        .ulp-login-page .ulp-brand-panel { padding: 18px; border-radius: 20px; }
+        .ulp-login-page .ulp-tagline-shield { width: 44px; height: 44px; }
+        .ulp-login-page .ulp-tagline-shield svg { width: 34px; height: 34px; }
+        .ulp-login-page .ulp-field-icon { left: 12px; }
+        .ulp-login-page .ulp-credential-field { padding: 13px 10px 13px 38px !important; }
+        .ulp-login-page .ulp-password-field { padding-left: 38px !important; }
+      }
+      @media (max-height: 480px) and (orientation: landscape) {
+        .ulp-login-page .ulp-loading-card { padding: 20px; gap: 12px; }
+      }
     `;
     document.head.appendChild(s);
   }
@@ -273,7 +363,7 @@ export default function Login() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: pageBg, transition: "background 0.4s" }}>
+    <div className="ulp-login-page min-h-screen flex flex-col" style={{ background: pageBg, transition: "background 0.4s" }}>
 
       {/* Ambient glow */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
@@ -284,9 +374,14 @@ export default function Login() {
       </div>
 
       {/* ── Header ── */}
-      <header className="relative z-20 flex items-center justify-end gap-3 px-8 py-5">
+      <header className="ulp-login-header relative z-20 flex items-center justify-end gap-3 px-8 py-5">
+        {/* Compact brand on mobile; the original brand panel remains below. */}
+        <div className="ulp-mobile-brand">
+          <img src={logo} alt="Oxy Portfolio" className="w-9 h-9 rounded-full object-cover flex-shrink-0" style={{ background: '#fff' }} />
+          <span className="font-black text-sm tracking-[0.15em]" style={{ color: headingC }}>ULP</span>
+        </div>
         <Link to="/support"
-          className={`w-10 h-10 flex items-center justify-center rounded-full cursor-pointer select-none touch-manipulation transition-colors ${pillShadow}`}
+          className={`ulp-header-action w-10 h-10 flex items-center justify-center rounded-full cursor-pointer select-none touch-manipulation transition-colors ${pillShadow}`}
           style={{ background: cardBg, color: subC }}
           title="Support">
           <ChatIcon />
@@ -294,7 +389,7 @@ export default function Login() {
         <button
           type="button"
           onClick={() => setTheme(dark ? "light" : "dark")}
-          className={`w-10 h-10 flex items-center justify-center rounded-full cursor-pointer select-none touch-manipulation transition-colors ${pillShadow}`}
+          className={`ulp-header-action w-10 h-10 flex items-center justify-center rounded-full cursor-pointer select-none touch-manipulation transition-colors ${pillShadow}`}
           style={{ background: cardBg, color: subC }}
           title={dark ? "Switch to Light" : "Switch to Dark"}>
           {dark ? <SunIcon /> : <MoonIcon />}
@@ -302,17 +397,15 @@ export default function Login() {
       </header>
 
       {/* ── Main ── */}
-      <main className="flex-1 flex items-center justify-center px-4 pb-6">
+      <main className="ulp-login-main flex-1 flex items-center justify-center px-4 pb-6">
         <div className="w-full max-w-6xl mx-auto">
           
-          <div className="flex flex-col lg:flex-row gap-5 items-stretch justify-center">
+          <div className="ulp-login-layout flex flex-col lg:flex-row gap-5 items-stretch justify-center">
 
           {/* ══ LEFT PANEL ══ */}
-          <div className={`relative overflow-hidden rounded-[2.5rem] flex flex-col w-full lg:w-[420px] flex-shrink-0 ${outerShadow} fade-in`}
+          <div className={`ulp-brand-panel relative overflow-hidden rounded-[2.5rem] flex flex-col w-full lg:w-[420px] flex-shrink-0 ${outerShadow} fade-in`}
             style={{
               background: "linear-gradient(145deg,#1e3a8a 0%,#1e40af 40%,#312e81 100%)",
-              minHeight: 460,
-              padding: "2rem",
             }}>
 
             {/* Decorative circles */}
@@ -339,20 +432,20 @@ export default function Login() {
                 Welcome to Your<br />
                 <span style={{ color: "#93c5fd" }}>Financial View</span>
               </h1>
-              <p className="text-blue-200 text-xs font-medium leading-relaxed opacity-85 mb-5">
-                Your comprehensive platform for portfolio<br />analytics, lending, and family finance.
+              <p className="ulp-brand-description text-blue-200 text-xs font-medium leading-relaxed opacity-85 mb-5">
+                Your comprehensive platform for portfolio<br /> analytics, lending, and family finance.
               </p>
             </div>
 
            <div className="relative z-10 flex-1 flex items-center justify-center fade-in-2">
              <div className="relative flex items-end justify-center" style={{ height: 155, width: '100%' }}>
-                <div className="relative flex items-end justify-center gap-4" style={{ width: 210 }}>
+                <div className="ulp-chart-bars relative flex items-end justify-center gap-4">
                   {/* Ground reflection */}
                   <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[220px] h-8 rounded-[100%]"
                     style={{ background: 'rgba(0,0,0,0.3)', filter: 'blur(14px)' }} />
 
                   {/* Bar 1 — Blue */}
-                  <div className="relative rounded-[14px] flex-shrink-0"
+                  <div className="ulp-chart-bar relative rounded-[14px] flex-shrink-0"
                     style={{
                       width: 58, height: 90,
                       background: 'linear-gradient(160deg,#93c5fd 0%,#3b82f6 50%,#1d4ed8 100%)',
@@ -363,7 +456,7 @@ export default function Login() {
                   </div>
 
                   {/* Bar 2 — Green (tallest + floating) */}
-                  <div className="relative rounded-[14px] flex-shrink-0 bar-float flex flex-col items-center pt-3"
+                  <div className="ulp-chart-bar relative rounded-[14px] flex-shrink-0 bar-float flex flex-col items-center pt-3"
                     style={{
                       width: 58, height: 135,
                       background: 'linear-gradient(160deg,#6ee7b7 0%,#10b981 50%,#047857 100%)',
@@ -375,7 +468,7 @@ export default function Login() {
                   </div>
 
                   {/* Bar 3 — Purple */}
-                  <div className="relative rounded-[14px] flex-shrink-0"
+                  <div className="ulp-chart-bar relative rounded-[14px] flex-shrink-0"
                     style={{
                       width: 58, height: 112,
                       background: 'linear-gradient(160deg,#c4b5fd 0%,#8b5cf6 50%,#5b21b6 100%)',
@@ -419,7 +512,7 @@ export default function Login() {
           </div>
 
           {/* ══ RIGHT: Login Card ══ */}
-          <div className={`w-full lg:w-[400px] flex-shrink-0 rounded-[2.5rem] flex flex-col justify-start pt-8 px-8 pb-8 ${outerShadow} fade-in-1`}
+          <div className={`ulp-login-panel w-full lg:w-[400px] flex-shrink-0 rounded-[2.5rem] flex flex-col justify-start pt-8 px-8 pb-8 ${outerShadow} fade-in-1`}
             style={{
               background: cardBg,
               border: dark ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(30,58,138,0.08)',
@@ -429,7 +522,7 @@ export default function Login() {
             <TypewriterText dark={dark} />
 
             {/* Secure Login bordered card */}
-            <div className="rounded-2xl p-5"
+            <div className="ulp-secure-card rounded-2xl p-5"
               style={{
                 border: dark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(30,58,138,0.1)',
                 background: dark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.7)',
@@ -464,7 +557,7 @@ export default function Login() {
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 flex-shrink-0 mt-0.5">
                     <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
                   </svg>
-                  <p className="flex-1 leading-snug">{error}</p>
+                  <p className="ulp-error-text flex-1 leading-snug">{error}</p>
                 </div>
               )}
 
@@ -474,16 +567,19 @@ export default function Login() {
                   Email or Mobile
                 </label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: iconC }}>
+                  <span className="ulp-field-icon absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: iconC }}>
                     <MailIcon />
                   </span>
                   <input
                     type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     placeholder="email@example.com or 9876543210"
                     value={credential}
                     onChange={e => { setCredential(e.target.value); setError(""); }}
                     required
-                    className={`w-full rounded-2xl text-sm font-medium ${innerShadow}`}
+                    className={`ulp-field ulp-credential-field w-full rounded-2xl text-sm font-medium ${innerShadow}`}
                     style={{ padding: "13px 18px 13px 46px", background: inputBg, color: textC, border: "none" }}
                   />
                 </div>
@@ -501,27 +597,29 @@ export default function Login() {
 
               {/* Password */}
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="ulp-password-heading flex items-center justify-between mb-2">
                   <label className="text-xs font-bold uppercase tracking-wider" style={{ color: subC }}>Password</label>
                   <Link to="#" className="text-xs font-semibold cursor-pointer" style={{ color: "#3b82f6" }}>Forgot Password?</Link>
                 </div>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: iconC }}>
+                  <span className="ulp-field-icon absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: iconC }}>
                     <LockIcon />
                   </span>
                   <input
                     type={showPw ? "text" : "password"}
+                    autoComplete="current-password"
                     placeholder="••••••••"
                     value={password}
                     onChange={e => { setPassword(e.target.value); setError(""); }}
                     required
-                    className={`w-full rounded-2xl text-sm font-medium ${innerShadow}`}
+                    className={`ulp-field ulp-password-field w-full rounded-2xl text-sm font-medium ${innerShadow}`}
                     style={{ padding: "13px 50px 13px 46px", background: inputBg, color: textC, border: "none" }}
                   />
                   <button type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setShowPw(v => !v)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer select-none touch-manipulation transition-opacity hover:opacity-70"
+                    aria-label={showPw ? "Hide password" : "Show password"}
+                    className="ulp-password-toggle absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer select-none touch-manipulation transition-opacity hover:opacity-70"
                     style={{ color: iconC }}>
                     {showPw ? <EyeOffIcon /> : <EyeIcon />}
                   </button>
@@ -534,7 +632,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 mt-1 rounded-2xl font-extrabold text-sm text-white cursor-pointer select-none touch-manipulation transition-colors hover:brightness-105 active:brightness-95 disabled:opacity-60 flex items-center justify-center gap-2"
+                className="ulp-login-action w-full py-3.5 mt-1 rounded-2xl font-extrabold text-sm text-white cursor-pointer select-none touch-manipulation transition-colors hover:brightness-105 active:brightness-95 disabled:opacity-60 flex items-center justify-center gap-2"
                 style={{
                   background: "linear-gradient(135deg,#3b82f6 0%,#2563eb 50%,#1d4ed8 100%)",
                   boxShadow: "0 8px 28px rgba(29,78,216,0.45), 0 2px 8px rgba(29,78,216,0.3)",
@@ -558,7 +656,7 @@ export default function Login() {
 
             {/* OTP Login */}
             <Link to="/login-otp"
-              className="mt-3 w-full py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer select-none touch-manipulation transition-colors hover:brightness-105"
+              className="ulp-login-action mt-3 w-full py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer select-none touch-manipulation transition-colors hover:brightness-105"
               style={{
                 background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(30,58,138,0.04)',
                 color: dark ? '#93c5fd' : '#2563eb',
@@ -577,7 +675,7 @@ export default function Login() {
               <div className="flex-1 h-px" style={{ background: dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }} />
             </div>
             <a href={GOOGLE_AUTH_URL}
-              className={`flex items-center justify-center gap-3 w-full py-3 rounded-2xl font-semibold text-sm cursor-pointer select-none touch-manipulation transition-colors hover:brightness-105 ${pillShadow}`}
+              className={`ulp-login-action flex items-center justify-center gap-3 w-full py-3 rounded-2xl font-semibold text-sm cursor-pointer select-none touch-manipulation transition-colors hover:brightness-105 ${pillShadow}`}
               style={{ background: cardBg, color: textC, border: dark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)' }}>
               {/* Google G logo */}
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none">
@@ -625,7 +723,7 @@ export default function Login() {
 
       {/* ── Login Loading Overlay ── */}
       {loading && (
-        <div className="overlay-in fixed inset-0 z-50 flex flex-col items-center justify-center"
+        <div className="ulp-loading-overlay overlay-in fixed inset-0 z-50 flex flex-col items-center justify-center"
           style={{
             background: dark
               ? 'rgba(10,14,30,0.75)'
@@ -635,9 +733,8 @@ export default function Login() {
           }}>
 
           {/* Soft radial glow behind the card */}
-          <div className="absolute pointer-events-none"
+          <div className="ulp-loading-glow absolute pointer-events-none"
             style={{
-              width: 480, height: 480,
               borderRadius: '50%',
               background: dark
                 ? 'radial-gradient(circle,rgba(59,130,246,0.18) 0%,transparent 70%)'
@@ -646,7 +743,7 @@ export default function Login() {
             }} />
 
           {/* Glass card */}
-          <div className="text-pop relative z-10 flex flex-col items-center gap-6 px-12 py-10 rounded-3xl"
+          <div className="ulp-loading-card text-pop relative z-10 flex flex-col items-center gap-6 px-12 py-10 rounded-3xl"
             style={{
               background: dark
                 ? 'rgba(255,255,255,0.04)'
@@ -678,9 +775,8 @@ export default function Login() {
             </div>
 
             {/* Typewriter text */}
-            <div className="flex flex-col items-center gap-2 text-center">
-              <p style={{
-                fontSize: '1.6rem',
+            <div className="ulp-loading-copy flex flex-col items-center gap-2 text-center">
+              <p className="ulp-loading-message" style={{
                 fontWeight: 900,
                 fontFamily: "'JetBrains Mono', monospace",
                 letterSpacing: '0.02em',

@@ -565,17 +565,13 @@ export default function RealGoldLotParticipate() {
                   <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: 'var(--text-muted)' }}>Payout Frequency</p>
                   <div className="flex flex-wrap gap-2">
                     {lot.interestOptions.map(opt => {
-                      const active   = lenderReturnsType === opt.type;
-                      const isLocked = existingParticipation && opt.type !== existingParticipation.amountTye;
+                      const active = lenderReturnsType === opt.type;
                       return (
                         <button key={opt.type} type="button"
-                          onClick={() => !isLocked && setLenderReturnsType(opt.type)}
-                          disabled={isLocked}
+                          onClick={() => setLenderReturnsType(opt.type)}
                           className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition-all"
                           style={active ? {
                             background: `${GOLD}18`, border: `2px solid ${GOLD}60`, color: GOLD, cursor: 'pointer',
-                          } : isLocked ? {
-                            background: 'var(--input-bg)', border: '1.5px solid var(--border)', color: 'var(--text-muted)', opacity: 0.4, cursor: 'not-allowed',
                           } : {
                             background: 'var(--input-bg)', border: '1.5px solid var(--border)', color: 'var(--text-muted)', cursor: 'pointer',
                           }}>

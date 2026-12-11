@@ -114,8 +114,8 @@ export async function getDealParticipants(dealId) {
 /**
  * GET /oxybrick-service/getDealsBasedOnDealType/{dealType}
  */
-export async function getAdminDeals(dealType = 'NORMAL') {
-  return get(`/oxybrick-service/getDealsBasedOnDealType/${dealType}`);
+export async function getAdminDeals(dealType = 'NORMAL', globalDealType) {
+  return get(`/oxybrick-service/getDealsBasedOnDealType/${dealType}/${globalDealType}`);
 }
 
 /**
