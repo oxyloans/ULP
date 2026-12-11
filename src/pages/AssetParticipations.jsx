@@ -852,6 +852,7 @@ export default function AssetParticipations() {
   const [withdrawDeal, setWithdrawDeal] = useState(null); // { deal, totalAmount }
   const [returnPrefDeal, setReturnPrefDeal] = useState(null); // { dealId, dealName }
   const [sourceFilter, setSourceFilter] = useState("all");
+  const [search, setSearch] = useState("");
 
   // SD Lot remaining deals state
   const [sdLotDeals, setSdLotDeals] = useState([]);
@@ -954,8 +955,18 @@ export default function AssetParticipations() {
   }, [runningItems, migratedItems]);
 
   const filteredItems = useMemo(() => {
-    return combinedItems.filter(item => sourceFilter === "all" || item.source === sourceFilter);
-  }, [combinedItems, sourceFilter]);
+    return combinedItems.filter(item => {
+      if (sourceFilter !== "all" && item.source !== sourceFilter) return false;
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        const p = item.payload;
+        const name = (p.dealName ?? '').toLowerCase();
+        const dealNumber = p.dealNumber != null ? String(p.dealNumber) : '';
+        if (!name.includes(q) && !dealNumber.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [combinedItems, sourceFilter, search]);
 
   // Calculations mirroring MyParticipations condition
   const runningInvested = useMemo(() => {
@@ -1107,6 +1118,21 @@ export default function AssetParticipations() {
                   {f.label}
                 </button>
               ))}
+              <div className="relative ml-auto" style={{ minWidth: 200 }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                  style={{ width: 14, height: 14, position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }}>
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Search by deal name or number…"
+                  className="w-full text-xs font-semibold rounded-lg outline-none"
+                  style={{ paddingLeft: 30, paddingRight: 10, paddingTop: 7, paddingBottom: 7,
+                    background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+                />
+              </div>
             </div>
           </div>
 
@@ -1164,6 +1190,11 @@ export default function AssetParticipations() {
                               {p.dealName}
                             </h3>
                           </div>
+                          {p.dealNumber != null && (
+                            <span className="text-base font-black ml-[42px]" style={{ color: '#06b6d4', fontFamily: "'JetBrains Mono',monospace" }}>
+                              #{p.dealNumber}
+                            </span>
+                          )}
 
                           {/* ── Line 2: date + payout + top-ups ── */}
                           <div className="flex items-center gap-1.5 mt-1 ml-[42px] flex-wrap">

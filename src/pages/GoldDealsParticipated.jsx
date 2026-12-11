@@ -452,9 +452,9 @@ function DealCard({ deal, onOpenDetails, onDownloadMou, onRealizationPayout }) {
             </div>
             {/* Deal ID mono */}
             <p style={{
-              fontSize: 10, fontFamily: "'JetBrains Mono', monospace",
-              color: 'var(--text-muted, #888)',
-            }}>{String(deal.dealId).slice(0, 18)}…</p>
+              fontSize: 15, fontFamily: "'JetBrains Mono', monospace",
+              fontWeight: 800, color: 'var(--text-muted, #888)',
+            }}>#{deal.dealNumber ?? String(deal.dealId).slice(0, 8)}</p>
           </div>
 
           {/* Right: total earned */}
@@ -1400,8 +1400,8 @@ function UlpDealCard({ p, onAddMore, onWithdraw, onViewInterest }) {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div>
             <p style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary, #fff)', margin: 0 }}>{p.dealName}</p>
-            <p style={{ fontSize: 10, fontFamily: "'JetBrains Mono',monospace", color: 'var(--text-muted, #888)', marginTop: 4 }}>
-              {String(p.dealId ?? '').slice(0, 18)}…
+            <p style={{ fontSize: 15, fontFamily: "'JetBrains Mono',monospace", fontWeight: 800, color: 'var(--text-muted, #888)', marginTop: 4 }}>
+              #{p.dealNumber ?? String(p.dealId ?? '').slice(0, 8)}
             </p>
           </div>
           <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: '#10b98118', color: '#10b981', border: '1px solid #10b98128' }}>
@@ -1745,7 +1745,8 @@ export default function GoldDealsParticipated() {
         return (
           (d.dealName ?? '').toLowerCase().includes(q) ||
           String(d.dealId ?? '').toLowerCase().includes(q) ||
-          (d.participationType ?? '').toLowerCase().includes(q)
+          (d.participationType ?? '').toLowerCase().includes(q) ||
+          (d.dealNumber != null && String(d.dealNumber).includes(q))
         );
       });
   }, [runningDeals, runningPayoutFilter, search]);
@@ -1780,7 +1781,8 @@ export default function GoldDealsParticipated() {
     if (!q) return ulpDeals;
     return ulpDeals.filter(d =>
       (d.dealName ?? '').toLowerCase().includes(q) ||
-      String(d.dealId ?? '').toLowerCase().includes(q)
+      String(d.dealId ?? '').toLowerCase().includes(q) ||
+      (d.dealNumber != null && String(d.dealNumber).includes(q))
     );
   }, [ulpDeals, search]);
   const handleDownloadMou = async (deal) => {
@@ -1980,7 +1982,7 @@ export default function GoldDealsParticipated() {
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder={activeTab === 'running' ? 'Search by deal name, id, payout' : activeTab === 'ulp' ? 'Search by deal name, id' : 'Search by property name, id'}
+            placeholder={activeTab === 'running' ? 'Search by deal name, number or ID' : activeTab === 'ulp' ? 'Search by deal name, number or ID' : 'Search by property name, id'}
             style={{
               borderRadius: 10,
               padding: '9px 10px',

@@ -119,7 +119,9 @@ export default function AdminPrincipalInterest() {
   // Filter deals
   const filteredDeals = useMemo(() => {
     return deals.filter(d =>
-      !dealSearch || d.dealName?.toLowerCase().includes(dealSearch.toLowerCase())
+      !dealSearch ||
+      d.dealName?.toLowerCase().includes(dealSearch.toLowerCase()) ||
+      (d.dealNumber != null && d.dealNumber.toString().includes(dealSearch.toString()))
     );
   }, [deals, dealSearch]);
 
@@ -559,7 +561,7 @@ export default function AdminPrincipalInterest() {
           </span>
           <input
             type="text"
-            placeholder="Search deal name..."
+            placeholder="Search by deal name or number..."
             value={dealSearch}
             onChange={(e) => setDealSearch(e.target.value)}
             className="w-full text-xs font-semibold rounded-xl outline-none"
@@ -584,7 +586,7 @@ export default function AdminPrincipalInterest() {
         <table className="w-full text-sm text-left">
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--input-bg)' }}>
-              {['#', 'Deal Name', 'Deal Size', 'ROI', 'Remaining Amount', 'Action Options'].map((h, idx) => (
+              {['Deal ID','Deal Name', 'Deal Size', 'ROI', 'Remaining Amount', 'Action Options'].map((h, idx) => (
                 <th key={idx} className="py-3.5 px-4 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                   {h}
                 </th>
@@ -607,7 +609,7 @@ export default function AdminPrincipalInterest() {
 
                 return (
                   <tr key={dealId || idx} className="transition-colors hover:bg-neutral-500/5" style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td className="py-4 px-4 font-mono text-xs" style={{ color: 'var(--text-muted)' }}>{idx + 1}</td>
+                    <td className="py-4 px-4 font-mono font-bold text-[13px]" style={{ color: 'var(--text-primary)' }}>{deal.dealNumber}</td>
                     <td className="py-4 px-4">
                       <p className="font-bold text-[13px]" style={{ color: 'var(--text-primary)' }}>{deal.dealName}</p>
                       <p className="font-mono text-[9px] mt-0.5 text-neutral-400">{String(dealId).slice(0, 8)}…</p>

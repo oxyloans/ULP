@@ -551,11 +551,11 @@ function DealRow({ deal, idx, tabColor, expandedId, onToggle, showDeactivate, on
           <span className="text-xs font-bold tabular-nums w-5 h-5 rounded-md flex items-center justify-center"
             style={{
               background: expanded ? `${tabColor}20` : 'transparent',
-              color: expanded ? tabColor : 'var(--text-muted)',
+              color: expanded ? tabColor : 'var(--text-primary)',
               border: expanded ? `1px solid ${tabColor}30` : '1px solid transparent',
               transition: 'all 0.2s',
             }}>
-            {idx + 1}
+            {deal.dealNumber}
           </span>
         </td>
 
@@ -781,7 +781,10 @@ export default function AdminOffline() {
   const tabColor      = currentSubTab.color;
 
   const filtered = deals.filter(d => {
-    const matchesSearch = !search || d.dealName?.toLowerCase().includes(search.toLowerCase());
+    const matchesSearch =
+      !search ||
+      d.dealName?.toLowerCase().includes(search.toLowerCase()) ||
+      (d.dealNumber != null && d.dealNumber.toString().includes(search.toString()));
     if (!matchesSearch) return false;
 
     if (dealFilter === 'ACTIVE')   { if (d.dealStatus === 'ACHIEVED') return false; }
@@ -971,7 +974,7 @@ export default function AdminOffline() {
             <table className="w-full text-sm">
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--input-bg)' }}>
-                  {['#', 'Deal Name', 'Deal Value', 'Invested', 'Remaining', 'Fill %', 'ROI', 'Actions', 'Participants'].map(h => (
+                  {['Deal ID', 'Deal Name', 'Deal Value', 'Invested', 'Remaining', 'Fill %', 'ROI', 'Actions', 'Participants'].map(h => (
                     <th key={h} className="text-left py-3 px-4 text-xs uppercase tracking-widest font-semibold whitespace-nowrap"
                       style={{ color: 'var(--text-muted)' }}>{h}</th>
                   ))}

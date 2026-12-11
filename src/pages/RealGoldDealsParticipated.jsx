@@ -186,8 +186,8 @@ function DealCard({ deal }) {
                 </span>
               )}
             </div>
-            <p style={{ fontSize: 10, fontFamily: "'JetBrains Mono', monospace", color: 'var(--text-muted, #888)' }}>
-              {String(deal.dealId).slice(0, 18)}…
+            <p style={{ fontSize: 15, fontFamily: "'JetBrains Mono', monospace", fontWeight: 800, color: 'var(--text-muted, #888)' }}>
+              #{deal.dealNumber ?? String(deal.dealId).slice(0, 8)}
             </p>
           </div>
           <div style={{ textAlign: 'right', marginLeft: 'auto' }}>
@@ -239,6 +239,7 @@ function DealCard({ deal }) {
         <div style={{ padding: '16px 20px', borderTop: `1px solid ${GOLD}10`,
           background: 'var(--input-bg, rgba(255,255,255,0.02))', display: 'grid', gap: 10 }}>
           {[
+            { label: 'Deal Number',          value: deal.dealNumber != null ? `#${deal.dealNumber}` : '—' },
             { label: 'Deal ID',              value: deal.dealId },
             { label: 'Deal Type',            value: deal.globalDealType ?? '—' },
             { label: 'Deal Sub Type',        value: subTypeLabel(deal.dealSubType) },
@@ -337,7 +338,8 @@ export default function RealGoldDealsParticipated() {
         return (
           (d.dealName ?? '').toLowerCase().includes(q) ||
           String(d.dealId ?? '').toLowerCase().includes(q) ||
-          (d.dealSubType ?? '').toLowerCase().includes(q)
+          (d.dealSubType ?? '').toLowerCase().includes(q) ||
+          (d.dealNumber != null && String(d.dealNumber).includes(q))
         );
       });
   }, [deals, payoutFilter, search]);
@@ -424,7 +426,7 @@ export default function RealGoldDealsParticipated() {
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
           <input type="text" value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Search by deal name or ID…"
+            placeholder="Search by deal name, number or ID…"
             style={{ width: '100%', paddingLeft: 32, paddingRight: 12, paddingTop: 8, paddingBottom: 8,
               borderRadius: 10, fontSize: 13, background: 'var(--input-bg)', border: '1px solid var(--border)',
               color: 'var(--text-primary)', outline: 'none' }} />

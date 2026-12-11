@@ -891,6 +891,11 @@ function DealRow({ p, index, navigate, onViewInterest, onWithdraw, onReturnPref 
                 {p.dealName}
               </p>
               <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                {p.dealNumber != null && (
+                  <span className="text-base font-black" style={{ color: INDIGO, fontFamily: "'JetBrains Mono',monospace" }}>
+                    #{p.dealNumber}
+                  </span>
+                )}
                 <span className="flex items-center gap-1 text-xs" style={{ color: 'var(--text-muted)' }}>
                   <CalIcon /> {p.participatedDate}
                 </span>
@@ -1261,6 +1266,7 @@ export default function MyParticipations() {
   const [migratedDeals, setMigratedDeals] = useState([]);
   const [migratedError, setMigratedError] = useState("");
   const [sourceFilter, setSourceFilter] = useState("all");
+  const [search, setSearch] = useState("");
   const [interestDeal, setInterestDeal] = useState(null);
   const [withdrawDeal, setWithdrawDeal] = useState(null); // { deal, totalInvested }
   const [returnPrefDeal, setReturnPrefDeal] = useState(null); // { dealId, dealName }
@@ -1312,7 +1318,17 @@ export default function MyParticipations() {
   const mergedMigrated = mergeMigratedByRoi(filteredMigratedDeals);
   const migratedItems = mergedMigrated.map((d, i) => ({ source: "migrated", key: `${d.dealName ?? "deal"}-${d.roi ?? 0}-${i}`, payload: d }));
   const combinedItems = [...runningItems, ...migratedItems];
-  const filteredItems = combinedItems.filter(item => sourceFilter === "all" || item.source === sourceFilter);
+  const filteredItems = combinedItems.filter(item => {
+    if (sourceFilter !== "all" && item.source !== sourceFilter) return false;
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      const p = item.payload;
+      const name = (p.dealName ?? '').toLowerCase();
+      const dealNumber = p.dealNumber != null ? String(p.dealNumber) : '';
+      if (!name.includes(q) && !dealNumber.includes(q)) return false;
+    }
+    return true;
+  });
 
   const runningInvested = participations.reduce((s, p) => {
     const upds = (p.updatedParticipation ?? []).reduce((ss, u) => ss + (u.updationParticipation ?? 0), 0);
@@ -1593,6 +1609,21 @@ export default function MyParticipations() {
                   {f.label}
                 </button>
               ))}
+              <div className="relative ml-auto" style={{ minWidth: 200 }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                  style={{ width: 14, height: 14, position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }}>
+                  <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  placeholder="Search by deal name or number…"
+                  className="w-full text-xs font-semibold rounded-lg outline-none"
+                  style={{ paddingLeft: 30, paddingRight: 10, paddingTop: 7, paddingBottom: 7,
+                    background: 'var(--input-bg)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
+                />
+              </div>
             </div>
           </div>
         )}
