@@ -614,6 +614,23 @@ export async function saveBorrower(payload) {
 }
 
 /**
+ * GET /oxybrick-service/getPartiallyClosedDeals
+ * Returns deals where principal has been partially returned.
+ * Response: {
+ *   listType: "PARTIALLY_CLOSED",
+ *   dealsCount: number,
+ *   deals: [{ dealId, dealNumber, dealName, dealAmount, globalDealType, dealStatus,
+ *             dealType, totalUsers, paidUsers, pendingUsers,
+ *             totalParticipationAmount, principalReturnedAmount,
+ *             paidUsersInfo: [{ userId, userName, mobileNumber,
+ *                               principalAmount, paidDate, accountNumber, ifsc }] }]
+ * }
+ */
+export async function getPartiallyClosedDeals() {
+  return get('/oxybrick-service/getPartiallyClosedDeals');
+}
+
+/**
  * POST /oxybrick-service/principalReturned
  * Body: {
  *   dealId: string,

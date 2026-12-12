@@ -94,6 +94,7 @@ import AdminHoldAmount from './pages/admin/AdminHoldAmount.jsx';
 import AdminListHoldAmounts from './pages/admin/AdminListHoldAmounts.jsx';
 import AdminHoldAmountDeals from './pages/admin/AdminHoldAmountDeals.jsx';
 import AdminInterestFiles from './pages/admin/AdminInterestFiles.jsx';
+import AdminPartiallyClosedDeals from './pages/admin/AdminPartiallyClosedDeals.jsx';
 
 import { hasPermission, ROUTE_PERM_MAP, getDefaultAdminRoute } from './config/adminRoles.js';
 import GoldDealTest from './pages/GoldDealTest.jsx';
@@ -299,6 +300,7 @@ function AdminLayout() {
               <Route path="interest/asset"        element={<RequireAdminPerm routeKey="interest/asset"><AdminAssetPayouts /></RequireAdminPerm>} />
               <Route path="interest/principal-interest" element={<RequireAdminPerm routeKey="interest/principal-interest"><AdminPrincipalInterest /></RequireAdminPerm>} />
               <Route path="interest/generated-files"   element={<RequireAdminPerm routeKey="interest/generated-files"><AdminInterestFiles /></RequireAdminPerm>} />
+              <Route path="partially-closed-deals"     element={<RequireAdminPerm routeKey="partially-closed-deals"><AdminPartiallyClosedDeals /></RequireAdminPerm>} />
               <Route path="total-users"           element={<RequireAdminPerm routeKey="total-users"><AdminTotalUsers /></RequireAdminPerm>} />
               <Route path="register-user"         element={<RequireAdminPerm routeKey="register-user"><AdminRegisterUser /></RequireAdminPerm>} />
               <Route path="update-user-contact"   element={<RequireAdminPerm routeKey="update-user-contact"><AdminUpdateUserContact /></RequireAdminPerm>} />

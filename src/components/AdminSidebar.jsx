@@ -20,6 +20,7 @@ const ChevronDown  = ({ open }) => <svg viewBox="0 0 24 24" fill="none" stroke="
 const BarChartIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[17px] h-[17px]"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>;
 const HoldIcon     = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[17px] h-[17px]"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1" fill="currentColor"/></svg>;
 const RealGoldIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[17px] h-[17px]"><path d="M4 9l1.5-3h13L20 9"/><path d="M3 9h18l-1.6 8.2A2 2 0 0 1 17.44 19H6.56a2 2 0 0 1-1.96-1.8z"/><path d="M3 9h18"/></svg>;
+const SplitNavIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-[17px] h-[17px]"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>;
 
 const assetSubItems = [
   { title: 'Load Asset',        path: '/admin/assets/load',      perm: PERM.ASSETS    },
@@ -28,11 +29,12 @@ const assetSubItems = [
 ];
 
 const interestSubItems = [
-  { title: 'SD Lot',           path: '/admin/interest/sd-lot', perm: PERM.INTEREST },
-  // { title: 'Gold Payout',      path: '/admin/interest/gold',   perm: PERM.INTEREST },
-  { title: 'Asset Payout',     path: '/admin/interest/asset',  perm: PERM.INTEREST },
-  { title: 'Principal & Interest', path: '/admin/interest/principal-interest', perm: PERM.INTEREST },
-  { title: 'Generated Files',  path: '/admin/interest/generated-files', perm: PERM.INTEREST },
+  { title: 'SD Lot',              path: '/admin/interest/sd-lot',           perm: PERM.INTEREST        },
+  // { title: 'Gold Payout',      path: '/admin/interest/gold',             perm: PERM.INTEREST        },
+  { title: 'Asset Payout',        path: '/admin/interest/asset',            perm: PERM.INTEREST        },
+  { title: 'Principal & Interest',path: '/admin/interest/principal-interest',perm: PERM.INTEREST       },
+  { title: 'Generated Files',     path: '/admin/interest/generated-files',  perm: PERM.INTEREST        },
+  { title: 'Partially Closed',    path: '/admin/partially-closed-deals',    perm: PERM.PARTIALLY_CLOSED},
 ];
 const migratedSubItems = [
   { title: 'Migrated Users',      path: '/admin/migrated-users',      perm: PERM.MIGRATED },
@@ -104,7 +106,7 @@ function AdminSidebarContent({ onClose }) {
   const sidebarBg = theme.sidebarBg;
 
   const isAssetActive    = location.pathname.startsWith('/admin/assets');
-  const isInterestActive = location.pathname.startsWith('/admin/interest');
+  const isInterestActive = location.pathname.startsWith('/admin/interest') || location.pathname === '/admin/partially-closed-deals';
   const isMigratedActive = location.pathname.startsWith('/admin/migrated-');
   const isWalletActive   = location.pathname.startsWith('/admin/wallet-');
   const isStatsActive    = location.pathname.startsWith('/admin/stats');

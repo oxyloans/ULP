@@ -36,6 +36,7 @@ export const PERM = {
   HOLD_AMOUNT:        'hold-amount',       // hold-amount/create + hold-amount/list + hold-amount/deals
   WITHDRAWAL:         'withdrawal',
   REAL_GOLD:          'real-gold',
+  PARTIALLY_CLOSED:   'partially-closed',  // partially-closed-deals
 };
 
 // ─── Role definitions ─────────────────────────────────────────────────────────
@@ -175,5 +176,6 @@ export const ROUTE_PERM_MAP = {
   'bank-accounts':       PERM.BANK_ACCOUNTS,
   'support':             PERM.SUPPORT,
   'hold-amount':         PERM.HOLD_AMOUNT,
-  'withdrawal':          PERM.WITHDRAWAL
+  'withdrawal':          PERM.WITHDRAWAL,
+  'partially-closed-deals': PERM.PARTIALLY_CLOSED,
 };
