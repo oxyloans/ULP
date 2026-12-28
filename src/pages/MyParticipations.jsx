@@ -908,10 +908,10 @@ function DealRow({ p, index, navigate, onViewInterest, onWithdraw, onReturnPref 
               </div>
             </div>
           </div>
-          {/* Index badge */}
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-black text-white"
+          {/* Deal number badge */}
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-xs font-black text-white"
             style={{ background: `linear-gradient(135deg,${INDIGO},#4338ca)`, boxShadow: `0 2px 8px ${INDIGO}40` }}>
-            {index + 1}
+            {p.dealNumber != null ? `#${p.dealNumber}` : index + 1}
           </div>
         </div>
 
@@ -1129,7 +1129,7 @@ function MigratedDealRow({ d, index }) {
                 className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-black"
                 style={{ background: `${AMBER}15`, color: AMBER, border: `2px solid ${AMBER}30`, boxShadow: `0 0 20px ${AMBER}20` }}
               >
-                {index + 1}
+                {d.dealNumber != null ? `#${d.dealNumber}` : index + 1}
               </div>
               <div className="min-w-0">
                 <p className="text-lg font-extrabold truncate" style={{ color: "var(--text-primary)", fontFamily: "'JetBrains Mono',monospace", letterSpacing: "-0.02em" }}>

@@ -394,6 +394,15 @@ function addMonthsToDate(dateStr, months) {
   return d.toISOString().slice(0, 10);
 }
 
+// Add N days to a YYYY-MM-DD string, returns YYYY-MM-DD
+function addDaysToDate(dateStr, days) {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (isNaN(d)) return "";
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 // Convert API date (DD/MM/YYYY or YYYY-MM-DD) → YYYY-MM-DD for <input type="date">
 function fromApiDate(d) {
   if (!d) return "";
@@ -822,6 +831,22 @@ export default function CreateDeal({ editDeal: editDealProp = null }) {
 
   const set = (k, v) => { setForm(f => ({ ...f, [k]: v })); setErrors(e => ({ ...e, [k]: "" })); };
   const setAsset = (k, v) => { setAssetForm(f => ({ ...f, [k]: v })); setAssetErrors(e => ({ ...e, [k]: "" })); };
+
+  // Auto-fill Loan Active Date = Funds Acceptance Start Date + 30 days
+  useEffect(() => {
+    const computed = addDaysToDate(form.fundsAcceptanceStartDate, 30);
+    if (computed) setForm(f => ({ ...f, loanActiveDate: computed }));
+  }, [form.fundsAcceptanceStartDate]);
+
+  useEffect(() => {
+    const computed = addDaysToDate(assetForm.fundsAcceptanceStartDate, 30);
+    if (computed) setAssetForm(f => ({ ...f, loanActiveDate: computed }));
+  }, [assetForm.fundsAcceptanceStartDate]);
+
+  useEffect(() => {
+    const computed = addDaysToDate(borrowerForm.fundsAcceptanceStartDate, 30);
+    if (computed) setBorrowerForm(f => ({ ...f, loanActiveDate: computed }));
+  }, [borrowerForm.fundsAcceptanceStartDate]);
 
   // Auto-fill EMI End Date = Loan Active Date + Duration months
   useEffect(() => {
@@ -1481,7 +1506,7 @@ export default function CreateDeal({ editDeal: editDealProp = null }) {
               <input type="date" value={assetForm.fundsAcceptanceEndDate} onChange={e => setAsset("fundsAcceptanceEndDate", e.target.value)}
                 style={inp(assetErrors.fundsAcceptanceEndDate)} />
             </Field>
-            <Field label="Loan Active Date" required error={assetErrors.loanActiveDate}>
+            <Field label="Loan Active Date" required error={assetErrors.loanActiveDate} hint={assetForm.fundsAcceptanceStartDate ? "Auto-filled: Acceptance Start Date + 30 days" : undefined}>
               <input type="date" value={assetForm.loanActiveDate} onChange={e => setAsset("loanActiveDate", e.target.value)}
                 style={inp(assetErrors.loanActiveDate)} />
             </Field>
@@ -1846,7 +1871,7 @@ export default function CreateDeal({ editDeal: editDealProp = null }) {
                 onChange={e => setBorrower("fundsAcceptanceEndDate", e.target.value)}
                 style={inp(borrowerErrors.fundsAcceptanceEndDate)} />
             </Field>
-            <Field label="Loan Active Date" required error={borrowerErrors.loanActiveDate}>
+            <Field label="Loan Active Date" required error={borrowerErrors.loanActiveDate} hint={borrowerForm.fundsAcceptanceStartDate ? "Auto-filled: Acceptance Start Date + 30 days" : undefined}>
               <input type="date" value={borrowerForm.loanActiveDate}
                 onChange={e => setBorrower("loanActiveDate", e.target.value)}
                 style={inp(borrowerErrors.loanActiveDate)} />
@@ -2194,7 +2219,7 @@ export default function CreateDeal({ editDeal: editDealProp = null }) {
               <input type="date" value={form.fundsAcceptanceEndDate} onChange={e => set("fundsAcceptanceEndDate", e.target.value)}
                 style={inp(errors.fundsAcceptanceEndDate)} />
             </Field>
-            <Field label="Loan Active Date" required error={errors.loanActiveDate}>
+            <Field label="Loan Active Date" required error={errors.loanActiveDate} hint={form.fundsAcceptanceStartDate ? "Auto-filled: Acceptance Start Date + 30 days" : undefined}>
               <input type="date" value={form.loanActiveDate} onChange={e => set("loanActiveDate", e.target.value)}
                 style={inp(errors.loanActiveDate)} />
             </Field>

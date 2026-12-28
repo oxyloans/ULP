@@ -167,7 +167,7 @@ function UserCard({ user, idx }) {
 }
 
 /* ── Deal Row ────────────────────────────────────────────────────────────── */
-function DealRow({ deal, index }) {
+function DealRow({ deal }) {
   const [expanded, setExpanded] = useState(false);
 
   const returned = deal.principalReturnedAmount ?? 0;
@@ -190,11 +190,12 @@ function DealRow({ deal, index }) {
         <div className="w-1 flex-shrink-0 rounded-l-2xl"
           style={{ background: `linear-gradient(180deg, ${C.orange}, ${C.amber})` }} />
 
-        {/* Index */}
-        <div className="flex items-center justify-center px-3 flex-shrink-0">
-          <span className="text-xs font-black tabular-nums w-6 h-6 rounded-full flex items-center justify-center"
-            style={{ background: C.orange + '15', color: C.orange }}>
-            {index + 1}
+        {/* Deal number */}
+        <div className="flex flex-col items-center justify-center px-4 flex-shrink-0 gap-1">
+          <span className="text-[9px] font-bold uppercase tracking-widest" style={{ color: 'var(--text-muted)' }}>Deal</span>
+          <span className="text-sm font-black tabular-nums w-10 h-10 rounded-xl flex items-center justify-center"
+            style={{ background: C.orange + '18', color: C.orange, border: `1px solid ${C.orange}30`, fontFamily: "'JetBrains Mono', monospace" }}>
+            #{deal.dealNumber}
           </span>
         </div>
 
@@ -205,10 +206,6 @@ function DealRow({ deal, index }) {
             <span className="text-[9px] font-black uppercase tracking-wide px-2 py-0.5 rounded-full"
               style={{ background: C.indigo + '15', color: C.indigo, border: `1px solid ${C.indigo}28` }}>
               {deal.globalDealType ?? '—'}
-            </span>
-            <span className="text-[9px] font-black px-2 py-0.5 rounded-full"
-              style={{ background: C.purple + '15', color: C.purple, border: `1px solid ${C.purple}28` }}>
-              #{deal.dealNumber}
             </span>
             <span className="text-[9px] font-black px-2 py-0.5 rounded-full"
               style={{ background: C.orange + '15', color: C.orange, border: `1px solid ${C.orange}28` }}>
@@ -480,7 +477,7 @@ export default function AdminPartiallyClosedDeals() {
       ) : !error && (
         <div className="grid gap-3">
           {filtered.map((deal, i) => (
-            <DealRow key={deal.dealId} deal={deal} index={i} />
+            <DealRow key={deal.dealId} deal={deal} />
           ))}
         </div>
       )}

@@ -160,8 +160,12 @@ function DealCard({ deal, index }) {
         {/* Row 1: index + chips + closed badge */}
         <div className="flex items-start justify-between gap-2 flex-wrap mb-2">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] font-black uppercase tracking-widest"
-              style={{ color: 'var(--text-muted)' }}>#{index + 1}</span>
+            {deal.dealNumber != null
+              ? <span className="text-[10px] font-black uppercase tracking-widest"
+                  style={{ color: 'var(--text-muted)' }}>#{deal.dealNumber}</span>
+              : <span className="text-[10px] font-black uppercase tracking-widest"
+                  style={{ color: 'var(--text-muted)' }}>#{index + 1}</span>
+            }
             <TypeChip globalDealType={globalDealType} dealSubType={dealSubType} />
             <PayoutChip type={amountType} />
           </div>

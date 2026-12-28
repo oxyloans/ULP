@@ -471,7 +471,7 @@ function MigratedDealRow({ d, index }) {
                 className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 text-sm font-black"
                 style={{ background: `rgba(6,182,212,0.12)`, color: '#06b6d4', border: `2px solid rgba(6,182,212,0.25)`, boxShadow: `0 0 20px rgba(6,182,212,0.15)` }}
               >
-                {index + 1}
+                {d.dealNumber != null ? `#${d.dealNumber}` : index + 1}
               </div>
               <div className="min-w-0">
                 <p className="text-base font-extrabold truncate" style={{ color: "var(--text-primary)", letterSpacing: "-0.02em" }}>
