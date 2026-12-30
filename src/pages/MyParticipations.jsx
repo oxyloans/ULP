@@ -937,6 +937,38 @@ function DealRow({ p, index, navigate, onViewInterest, onWithdraw, onReturnPref 
           ))}
         </div>
 
+        {/* ── Return type badges ── */}
+        {(() => {
+          const prin = (p.principalReturnType ?? '').trim();
+          const intr = (p.interestReturnType ?? '').trim();
+          if (!prin && !intr) return null;
+          const fmtType = v => v === 'BANKACCOUNT' ? 'Bank A/C' : v === 'WALLET' ? 'Wallet' : v;
+          return (
+            <div className="flex items-center gap-2 flex-wrap">
+              {prin && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl"
+                  style={{ background: `${INDIGO}08`, border: `1px solid ${INDIGO}20` }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3 flex-shrink-0" style={{ color: INDIGO }}>
+                    <path d="M12 2v20M17 7l-5-5-5 5"/>
+                  </svg>
+                  <span className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>Principal Return:</span>
+                  <span className="text-[10px] font-black" style={{ color: INDIGO }}>{fmtType(prin)}</span>
+                </div>
+              )}
+              {intr && (
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl"
+                  style={{ background: `${GREEN}08`, border: `1px solid ${GREEN}20` }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3 flex-shrink-0" style={{ color: GREEN }}>
+                    <path d="M12 2v20M7 17l5 5 5-5"/>
+                  </svg>
+                  <span className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>Interest Return:</span>
+                  <span className="text-[10px] font-black" style={{ color: GREEN }}>{fmtType(intr)}</span>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {/* ── Row 3: action buttons ── */}
         <div className="flex items-center gap-2 flex-wrap pt-1" style={{ borderTop: `1px solid ${INDIGO}12` }}>
           <button onClick={() => onViewInterest(p)}

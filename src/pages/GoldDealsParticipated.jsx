@@ -1424,6 +1424,36 @@ function UlpDealCard({ p, onAddMore, onWithdraw, onViewInterest }) {
           ))}
         </div>
 
+        {/* Return type badges */}
+        {(() => {
+          const prin = (p.principalReturnType ?? '').trim();
+          const intr = (p.interestReturnType ?? '').trim();
+          if (!prin && !intr) return null;
+          const fmtType = v => v === 'BANKACCOUNT' ? 'Bank A/C' : v === 'WALLET' ? 'Wallet' : v;
+          return (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {prin && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 10, background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.2)' }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ width: 11, height: 11, flexShrink: 0 }}>
+                    <path d="M12 2v20M17 7l-5-5-5 5"/>
+                  </svg>
+                  <span style={{ fontSize: 10, color: 'var(--text-muted, #888)' }}>Principal Return:</span>
+                  <span style={{ fontSize: 10, fontWeight: 800, color: '#6366f1' }}>{fmtType(prin)}</span>
+                </div>
+              )}
+              {intr && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 10, background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)' }}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ width: 11, height: 11, flexShrink: 0 }}>
+                    <path d="M12 2v20M7 17l5 5 5-5"/>
+                  </svg>
+                  <span style={{ fontSize: 10, color: 'var(--text-muted, #888)' }}>Interest Return:</span>
+                  <span style={{ fontSize: 10, fontWeight: 800, color: '#10b981' }}>{fmtType(intr)}</span>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {/* Action buttons — single row, equal width */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, paddingTop: 4 }}>
           {/* View Entries toggle */}

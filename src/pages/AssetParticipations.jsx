@@ -1223,6 +1223,36 @@ export default function AssetParticipations() {
                               </div>
                             ))}
 
+                            {(() => {
+                              const prin = (p.principalReturnType ?? '').trim();
+                              const intr = (p.interestReturnType ?? '').trim();
+                              const fmtType = v => v === 'BANKACCOUNT' ? 'Bank A/C' : v === 'WALLET' ? 'Wallet' : v;
+                              return (
+                                <>
+                                  {prin && (
+                                    <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl"
+                                      style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.2)' }}>
+                                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3 flex-shrink-0" style={{ color: '#6366f1' }}>
+                                        <path d="M12 2v20M17 7l-5-5-5 5"/>
+                                      </svg>
+                                      <span className="text-[10px] font-semibold whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>Principal:</span>
+                                      <span className="text-[10px] font-black whitespace-nowrap" style={{ color: '#6366f1' }}>{fmtType(prin)}</span>
+                                    </div>
+                                  )}
+                                  {intr && (
+                                    <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl"
+                                      style={{ background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)' }}>
+                                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-3 h-3 flex-shrink-0" style={{ color: '#10b981' }}>
+                                        <path d="M12 2v20M7 17l5 5 5-5"/>
+                                      </svg>
+                                      <span className="text-[10px] font-semibold whitespace-nowrap" style={{ color: 'var(--text-muted)' }}>Interest:</span>
+                                      <span className="text-[10px] font-black whitespace-nowrap" style={{ color: '#10b981' }}>{fmtType(intr)}</span>
+                                    </div>
+                                  )}
+                                </>
+                              );
+                            })()}
+
                             <div className="w-px self-stretch flex-shrink-0" style={{ background: 'var(--border)' }} />
 
                             <button onClick={() => setInterestDeal({ dealId: p.dealId, dealName: p.dealName })}
